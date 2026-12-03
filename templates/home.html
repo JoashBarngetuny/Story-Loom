@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block bodyclass %}home{% endblock %}
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">A quiet place for stories</p>
+    <h1>Settle in.<br>Begin a story.</h1>
+    <p class="lede">Long-form fiction for slow evenings and tired eyes.</p>
+    {% if stories %}
+      <a class="begin" href="{{ url_for('story', slug=stories[0].slug) }}">Begin reading</a>
+    {% endif %}
+  </section>
+
+  <section class="reading library">
+    <h2 class="section-title">The library</h2>
+    {% for s in stories %}
+      <article class="card">
+        <a href="{{ url_for('story', slug=s.slug) }}">{{ s.title }}</a>
+        <p class="meta">{{ s.date }} · {{ s.minutes }} min read</p>
+      </article>
+    {% endfor %}
+  </section>
+{% endblock %}

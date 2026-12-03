@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+  <article class="reading">
+    <div class="toolbar">
+      <div class="group">
+        <button data-set-theme="day">Cream</button>
+        <button data-set-theme="oatmeal">Oatmeal</button>
+        <button data-set-theme="night">Midnight</button>
+      </div>
+      <div class="group">
+        <button id="smaller" aria-label="Smaller text">A−</button>
+        <button id="larger" aria-label="Larger text">A+</button>
+      </div>
+    </div>
+
+    <h1 class="story-title">{{ story.title }}</h1>
+    <p class="meta">{{ story.date }} · {{ story.minutes }} min read</p>
+
+    <div class="story-body">
+      {% for p in story.paragraphs %}
+        <p>{{ p }}</p>
+      {% endfor %}
+    </div>
+  </article>
+{% endblock %}
