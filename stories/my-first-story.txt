@@ -1,6 +1,10 @@
 Beyond the Ridge
 2026-12-03
 
+
+## Chapter One: Dust
+
+
 Dust that never settles. It gets to your eyes, your hair, your outfit, your nose
 until you feel you are not breathing it anymore. In the shadow of Mount
 Kilimanjaro, where the snow-capped peak pierces the sapphire sky like an
@@ -31,13 +35,9 @@ lose their meaning and become more cadence. The curriculum is designed
 with a singular pragmatic objective; to equip the youth with just enough
 arithmetic to tally livestock and enough literacy to read market ledgers
 before they seamlessly step into their parents’ footsteps. Yet, even in the
-<<<<<<< HEAD
-most stifling soul, wildflowers find a way to bloom.*****
-=======
-most stifling soul, wildflowers find a way to bloom.
 
-                            ******
->>>>>>> 55851ad47b21cd3481dfd2ca28d7db854e6ff91c
+## The lamb
+
 
 The lamb fat gleamed on my sister's Naisula’s freshly shaved scalp as she
 sat on the low wooden stool inside our mother's hut. I stood pressed
