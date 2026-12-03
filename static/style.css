@@ -169,3 +169,38 @@ body.leaving main { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* Chapters */
+.kicker {
+  display: inline-block;
+  font-family: var(--display); font-size: 1.5rem; font-weight: 700;
+  color: var(--text); text-decoration: none; margin-bottom: .4rem;
+}
+.kicker:hover { color: var(--accent); }
+.chapter-title {
+  font-family: var(--display); font-weight: 500; font-style: italic;
+  font-size: 1.7em; margin: 0 0 1.8rem; color: var(--accent);
+}
+
+/* Scene breaks */
+.scene-break {
+  text-align: center; color: var(--accent);
+  letter-spacing: .6em; margin: 2.2rem 0; font-size: .9em;
+}
+
+/* Illustrations: reserve space so nothing jumps while loading */
+.story-body figure { margin: 2.2rem 0; }
+.story-body img {
+  display: block; width: 100%; height: auto;
+  aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 6px; background: var(--line);
+}
+
+/* Chapter navigation */
+.chapter-nav {
+  display: flex; justify-content: space-between; gap: 1rem;
+  margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line);
+  font-family: var(--sans); font-size: .8rem;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.chapter-nav a { color: var(--accent); text-decoration: none; }
+.chapter-nav a:hover { text-decoration: underline; }

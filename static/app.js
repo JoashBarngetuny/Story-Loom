@@ -35,12 +35,42 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 // Soft page fades
+function go(url) {
+  if (!url) return;
+  document.body.classList.add("leaving");
+  setTimeout(() => { window.location.href = url; }, 280);
+}
 document.querySelectorAll("a[href^='/']").forEach(a => {
   a.addEventListener("click", e => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    document.body.classList.add("leaving");
-    setTimeout(() => { window.location.href = a.href; }, 280);
+    go(a.href);
   });
 });
 window.addEventListener("pageshow", () => document.body.classList.remove("leaving"));
+
+// Swipe and arrow keys move between chapters
+const reader = document.querySelector(".reading[data-chapter]");
+if (reader) {
+  const prev = reader.dataset.prev, next = reader.dataset.next;
+  let x0 = 0, y0 = 0, t0 = 0, ignore = false;
+
+  reader.addEventListener("touchstart", e => {
+    ignore = !!e.target.closest(".toolbar, a, button");
+    const t = e.changedTouches[0];
+    x0 = t.clientX; y0 = t.clientY; t0 = Date.now();
+  }, { passive: true });
+
+  reader.addEventListener("touchend", e => {
+    if (ignore || String(window.getSelection())) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+    go(dx < 0 ? next : prev);
+  }, { passive: true });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") go(next);
+    if (e.key === "ArrowLeft") go(prev);
+  });
+}

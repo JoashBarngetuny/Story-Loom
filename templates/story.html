@@ -1,6 +1,14 @@
 {% extends "base.html" %}
+{% block head %}
+  {% if n < total %}
+    <link rel="prefetch" href="{{ url_for('story', slug=story.slug, n=n+1) }}">
+  {% endif %}
+{% endblock %}
 {% block content %}
-  <article class="reading">
+  <article class="reading" data-chapter="{{ n }}"
+    data-prev="{{ url_for('story', slug=story.slug, n=n-1) if n > 1 else '' }}"
+    data-next="{{ url_for('story', slug=story.slug, n=n+1) if n < total else '' }}">
+
     <div class="toolbar">
       <div class="group">
         <button data-set-theme="day">Cream</button>
@@ -13,13 +21,41 @@
       </div>
     </div>
 
-    <h1 class="story-title">{{ story.title }}</h1>
-    <p class="meta">{{ story.date }} · {{ story.minutes }} min read</p>
+    {% if n == 1 %}
+      <h1 class="story-title">{{ story.title }}</h1>
+    {% else %}
+      <a class="kicker" href="{{ url_for('story', slug=story.slug, n=1) }}">{{ story.title }}</a>
+    {% endif %}
+    <p class="meta">{{ story.date }} · {{ story.minutes }} min read{% if total > 1 %} · Chapter {{ n }} of {{ total }}{% endif %}</p>
+
+    {% if chapter.title %}
+      <h2 class="chapter-title">{{ chapter.title }}</h2>
+    {% endif %}
 
     <div class="story-body">
-      {% for p in story.paragraphs %}
-        <p>{{ p }}</p>
+      {% for b in chapter.blocks %}
+        {% if b.type == "break" %}
+          <div class="scene-break" aria-hidden="true">✦</div>
+        {% elif b.type == "img" %}
+          <figure>
+            <img src="{{ url_for('static', filename='images/' ~ b.src) }}"
+                 alt="{{ b.alt }}" loading="lazy" decoding="async">
+          </figure>
+        {% else %}
+          <p>{{ b.text }}</p>
+        {% endif %}
       {% endfor %}
     </div>
+
+    <nav class="chapter-nav">
+      {% if n > 1 %}
+        <a href="{{ url_for('story', slug=story.slug, n=n-1) }}">← Previous</a>
+      {% else %}<span></span>{% endif %}
+      {% if n < total %}
+        <a href="{{ url_for('story', slug=story.slug, n=n+1) }}">Next chapter →</a>
+      {% else %}
+        <a href="/">The end · Back to the library</a>
+      {% endif %}
+    </nav>
   </article>
 {% endblock %}
