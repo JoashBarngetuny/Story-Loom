@@ -1,3 +1,10 @@
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/eb-garamond-400.woff2") format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/eb-garamond-400-italic.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/cormorant-garamond-500.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/cormorant-garamond-700.woff2") format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500; font-display: swap; src: url("fonts/cormorant-garamond-500-italic.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/inter-400.woff2") format("woff2"); }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: swap; src: url("fonts/inter-500.woff2") format("woff2"); }
 :root {
   --fs: 1.25rem;
   --serif: "EB Garamond", Georgia, serif;
@@ -204,3 +211,34 @@ body.leaving main { opacity: 0; }
 }
 .chapter-nav a { color: var(--accent); text-decoration: none; }
 .chapter-nav a:hover { text-decoration: underline; }
+/* Cover banner */
+figure.cover { margin: 0 0 2.5rem; }
+figure.cover img {
+  display: block; width: 100%; height: auto;
+  aspect-ratio: 16 / 9; object-fit: cover;
+  border-radius: 6px; background: var(--line);
+}
+
+/* Captions */
+.story-body figcaption {
+  font-family: var(--sans); font-size: .72rem; letter-spacing: .06em;
+  color: var(--muted); text-align: center; margin-top: .7rem;
+}
+
+/* Gentler pictures in dark mode */
+[data-theme="night"] .story-body img,
+[data-theme="night"] figure.cover img { filter: brightness(.88); }
+
+/* Library cards with thumbnails */
+.card.has-cover {
+  display: grid; grid-template-columns: 9rem 1fr;
+  gap: 1.2rem; align-items: center;
+}
+.card .thumb img {
+  display: block; width: 100%; aspect-ratio: 16 / 9;
+  object-fit: cover; border-radius: 6px; background: var(--line);
+}
+@media (max-width: 600px) {
+  .card.has-cover { grid-template-columns: 6.5rem 1fr; gap: .9rem; }
+  .card.has-cover .card-title { font-size: 1.4rem; }
+}

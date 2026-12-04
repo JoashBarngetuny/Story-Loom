@@ -13,9 +13,17 @@
   <section class="reading library">
     <h2 class="section-title">The library</h2>
     {% for s in stories %}
-      <article class="card">
-        <a href="{{ url_for('story', slug=s.slug) }}">{{ s.title }}</a>
-        <p class="meta">{{ s.date }} · {{ s.minutes }} min read</p>
+      <article class="card{% if s.cover %} has-cover{% endif %}">
+        {% if s.cover %}
+          <a class="thumb" href="{{ url_for('story', slug=s.slug) }}" tabindex="-1" aria-hidden="true">
+            <img src="{{ url_for('static', filename='images/' ~ s.slug ~ '-cover-800.webp') }}"
+                 alt="" width="800" height="450" loading="lazy" decoding="async">
+          </a>
+        {% endif %}
+        <div>
+          <a class="card-title" href="{{ url_for('story', slug=s.slug) }}">{{ s.title }}</a>
+          <p class="meta">{{ s.date }} · {{ s.minutes }} min read</p>
+        </div>
       </article>
     {% endfor %}
   </section>

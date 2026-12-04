@@ -6,9 +6,8 @@ from flask import Flask, render_template, abort
 app = Flask(__name__)
 STORIES_DIR = Path(__file__).parent / "stories"
 
-IMAGE = re.compile(r"^!\[(.*?)\]\((.+?)\)$")
+IMAGE = re.compile(r'^!\[(.*?)\]\((\S+?)(?:\s+"(.*?)")?\)$')
 BREAK = re.compile(r"^([*\-_]\s*){3,}$")
-
 
 def make_blocks(text):
     blocks = []
@@ -19,7 +18,8 @@ def make_blocks(text):
         img = IMAGE.match(chunk)
         if img:
             blocks.append({"type": "img", "alt": img.group(1),
-                           "src": Path(img.group(2)).name})
+                           "name": Path(img.group(2)).stem,
+                           "caption": img.group(3) or ""})
         elif BREAK.match(chunk):
             blocks.append({"type": "break"})
         else:
@@ -30,6 +30,8 @@ def make_blocks(text):
 def load_story(slug):
     path = STORIES_DIR / f"{slug}.txt"
     if not path.exists():
+        cover = (Path(__file__).parent / "static" / "images"
+             / f"{slug}-cover-800.webp").exists()        
         return None
     lines = path.read_text(encoding="utf-8").splitlines()
     title = lines[0].strip()
@@ -66,8 +68,8 @@ def load_story(slug):
     return {"slug": slug, "title": title, "published": published,
             "date": published.strftime("%B %d, %Y"),
             "minutes": max(1, round(total_words / 200)),
-            "chapters": chapters}
-
+            "chapters": chapters,
+            "cover": (STORIES_DIR.parent / "static" / "images" / f"{slug}-cover-800.webp").exists()}
 
 def all_stories():
     stories = [load_story(p.stem) for p in STORIES_DIR.glob("*.txt")]

@@ -38,11 +38,26 @@
           <div class="scene-break" aria-hidden="true">✦</div>
         {% elif b.type == "img" %}
           <figure>
-            <img src="{{ url_for('static', filename='images/' ~ b.src) }}"
-                 alt="{{ b.alt }}" loading="lazy" decoding="async">
+            <img src="{{ url_for('static', filename='images/' ~ b.name ~ '-1400.webp') }}"
+                 srcset="{{ url_for('static', filename='images/' ~ b.name ~ '-800.webp') }} 800w,
+                         {{ url_for('static', filename='images/' ~ b.name ~ '-1400.webp') }} 1400w"
+                 sizes="(max-width: 700px) 100vw, 700px"
+                 alt="{{ b.alt }}" width="1400" height="788"
+                 loading="lazy" decoding="async">
+            {% if b.caption %}<figcaption>{{ b.caption }}</figcaption>{% endif %}
           </figure>
         {% else %}
           <p>{{ b.text }}</p>
+              {% if n == 1 and story.cover %}
+      <figure class="cover">
+        <img src="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }}"
+             srcset="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-800.webp') }} 800w,
+                     {{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }} 1400w"
+             sizes="(max-width: 700px) 100vw, 700px"
+             alt="Cover illustration for {{ story.title }}"
+             width="1400" height="788" fetchpriority="high">
+      </figure>
+    {% endif %}
         {% endif %}
       {% endfor %}
     </div>
