@@ -62,22 +62,26 @@
         </nav>
         <div>
           <h4>Join the Conversation</h4>
-          <p>Get new stories delivered to your inbox. Your email is only used to share new stories.</p>
+          <p>Get new stories delivered to your inbox. Your email is only used to share new stories, and we’ll send a link to confirm it’s really you.</p>
           <form class="signup" method="post" action="{{ url_for('subscribe') }}">
             <input type="email" name="email" placeholder="Enter your email" required maxlength="120" aria-label="Email address">
             <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark" data-size="flexible"></div>{% endif %}
             <button class="btn small" type="submit">Subscribe</button>
           </form>
           {% set sub = request.args.get('sub') %}
-          {% if sub == 'ok' %}<p class="note ok">Thank you, you’re on the list!</p>
-          {% elif sub == 'dup' %}<p class="note">You’re already subscribed. Thank you!</p>
-          {% elif sub == 'bad' %}<p class="note bad">That email doesn’t look right. Please try again.</p>{% endif %}
+          {% if sub == 'check' %}<p class="note ok">Almost there! Check your inbox for a confirmation link.</p>
+          {% elif sub == 'bad' %}<p class="note bad">That email doesn’t look right. Please try again.</p>
+          {% elif sub == 'bot' %}<p class="note bad">We couldn’t verify that you’re human. Please try again.</p>
+          {% elif sub == 'wait' %}<p class="note bad">Too many attempts. Please try again later.</p>
+          {% elif sub == 'off' %}<p class="note bad">Sign-up isn’t available right now.</p>{% endif %}
         </div>
       </div>
       <p class="copy">© {{ year }} Real Talk With Simantoi. All rights reserved.</p>
     </div>
   </footer>
 
+  {% if turnstile_site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>

@@ -219,3 +219,7 @@ figure.cover { margin: 0 0 2.5rem; }
 .flash.bad { border-color: #c0392b; }
 .vrow { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem 0; border-top: 1px solid var(--line); font-family: var(--sans); font-size: .9rem; }
 .aform button:disabled { opacity: .6; cursor: wait; }
+
+/* Sign-up with bot check */
+.signup { flex-wrap: wrap; }
+.cf-turnstile { flex-basis: 100%; }

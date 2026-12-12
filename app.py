@@ -1,4 +1,10 @@
 import csv
+import json
+import smtplib
+import ssl
+import threading
+from email.message import EmailMessage
+from urllib import request as urlreq
 import hmac
 import re
 import secrets
@@ -170,23 +176,135 @@ def video(slug):
     return render_template("video.html", video=v)
 
 
+PENDING_FILE = DATA_DIR / "pending.csv"
+ATTEMPTS = {}
+NEEDED = ("host", "user", "password", "from", "site_url", "turnstile_site_key", "turnstile_secret")
+
+
+def settings():
+    try:
+        return json.loads((DATA_DIR / "settings.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+@app.context_processor
+def inject_turnstile():
+    return {"turnstile_site_key": settings().get("turnstile_site_key", "")}
+
+
+def read_rows(path):
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        return [r for r in csv.reader(f) if len(r) >= 2]
+
+
+def write_rows(path, rows):
+    DATA_DIR.mkdir(exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as f:
+        csv.writer(f).writerows(rows)
+
+
+def too_many(ip):
+    now = time.time()
+    hits = [t for t in ATTEMPTS.get(ip, []) if now - t < 3600] + [now]
+    ATTEMPTS[ip] = hits
+    return len(hits) > 5
+
+
+def human_ok(token, ip):
+    secret = settings().get("turnstile_secret", "")
+    if not secret or not token:
+        return False
+    body = json.dumps({"secret": secret, "response": token, "remoteip": ip}).encode()
+    req = urlreq.Request("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                         data=body, headers={"Content-Type": "application/json"})
+    try:
+        with urlreq.urlopen(req, timeout=8) as r:
+            return json.load(r).get("success") is True
+    except Exception as e:
+        print("Turnstile check failed:", e)
+        return False
+
+
+def send_confirmation(email, token):
+    s = settings()
+    link = f"{s['site_url'].rstrip('/')}/confirm/{token}"
+    msg = EmailMessage()
+    msg["Subject"] = "Please confirm your subscription"
+    msg["From"] = s["from"]
+    msg["To"] = email
+    msg.set_content(
+        "Hello,\n\nSomeone (hopefully you) asked to subscribe this address to "
+        "Real Talk With Simantoi.\n"
+        f"Please confirm by opening this link:\n\n{link}\n\n"
+        "If this wasn't you, just ignore this email and you won't be added.\n")
+    try:
+        ctx = ssl.create_default_context()
+        port = int(s.get("port", 587))
+        if port == 465:
+            srv = smtplib.SMTP_SSL(s["host"], port, context=ctx, timeout=20)
+        else:
+            srv = smtplib.SMTP(s["host"], port, timeout=20)
+            srv.starttls(context=ctx)
+        with srv:
+            srv.login(s["user"], s["password"])
+            srv.send_message(msg)
+    except Exception as e:
+        print("Could not send confirmation email:", e)
+
+
 @app.post("/subscribe")
 def subscribe():
+    def back(code):
+        return redirect(url_for("home", sub=code) + "#contact")
+
+    s = settings()
+    if not all(s.get(k) for k in NEEDED):
+        return back("off")
     if request.form.get("website"):  # hidden trap field: real people leave it empty
-        return redirect(url_for("home"))
+        return back("check")
+    ip = request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+    if too_many(ip):
+        return back("wait")
+    if not human_ok(request.form.get("cf-turnstile-response", ""), ip):
+        return back("bot")
     email = request.form.get("email", "").strip().lower()
     if not EMAIL.match(email) or len(email) > 120:
-        return redirect(url_for("home", sub="bad") + "#contact")
-    SUBS_FILE.parent.mkdir(exist_ok=True)
-    known = set()
-    if SUBS_FILE.exists():
-        with SUBS_FILE.open(newline="", encoding="utf-8") as f:
-            known = {row[1] for row in csv.reader(f) if len(row) > 1}
-    if email in known:
-        return redirect(url_for("home", sub="dup") + "#contact")
-    with SUBS_FILE.open("a", newline="", encoding="utf-8") as f:
-        csv.writer(f).writerow([datetime.now().isoformat(timespec="seconds"), email])
-    return redirect(url_for("home", sub="ok") + "#contact")
+        return back("bad")
+    if any(r[1] == email for r in read_rows(SUBS_FILE)):
+        return back("check")  # same answer either way, so nobody can probe who is subscribed
+    now = time.time()
+    pending = [r for r in read_rows(PENDING_FILE) if now - float(r[0]) < 48 * 3600]
+    if not any(r[1] == email and now - float(r[0]) < 600 for r in pending):
+        token = secrets.token_urlsafe(24)
+        pending.append([str(now), email, token])
+        threading.Thread(target=send_confirmation, args=(email, token), daemon=True).start()
+    write_rows(PENDING_FILE, pending)
+    return back("check")
+
+
+@app.route("/confirm/<token>", methods=["GET", "POST"])
+def confirm(token):
+    now = time.time()
+    pending = read_rows(PENDING_FILE)
+    match = next((r for r in pending if len(r) >= 3 and same(r[2], token)
+                  and now - float(r[0]) < 48 * 3600), None)
+    if match is None:
+        return render_template("message.html", heading="Link expired",
+                               text="This confirmation link isn’t valid any more. "
+                                    "Please subscribe again from the bottom of the site."), 400
+    if request.method == "GET":  # a button, so email scanners can't confirm by accident
+        return render_template("message.html", heading="One last step",
+                               text="Press the button to confirm your subscription.", token=token)
+    email = match[1]
+    if not any(r[1] == email for r in read_rows(SUBS_FILE)):
+        with SUBS_FILE.open("a", newline="", encoding="utf-8") as f:
+            csv.writer(f).writerow([datetime.now().isoformat(timespec="seconds"), email])
+    write_rows(PENDING_FILE, [r for r in pending if r is not match])
+    return render_template("message.html", heading="You’re subscribed",
+                           text="Thank you for subscribing to Real Talk With Simantoi.")
 
 
 @app.route("/story/<slug>")
