@@ -1,0 +1,17 @@
+<a class="story-card video-card" href="{{ url_for('video', slug=v.slug) }}">
+  <div class="art">
+    {% if v.thumb %}
+      <img src="{{ v.thumb }}" alt="" width="480" height="360" loading="lazy" decoding="async">
+    {% elif v.poster %}
+      <img src="{{ url_for('static', filename='images/' ~ v.poster) }}" alt="" width="800" height="450" loading="lazy" decoding="async">
+    {% endif %}
+    <span class="play" aria-hidden="true">▶</span>
+    <span class="chip">{{ 'Short clip' if v.vertical else 'Video' }}</span>
+  </div>
+  <div class="cbody">
+    <h3>{{ v.title }}</h3>
+    {% if v.desc %}<p>{{ v.desc | truncate(110) }}</p>{% endif %}
+    <p class="meta">{{ v.date }}</p>
+    <span class="more">Watch →</span>
+  </div>
+</a>

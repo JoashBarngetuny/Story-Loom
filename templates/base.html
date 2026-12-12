@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Story Loom</title>
+  <title>Real Talk With Simantoi</title>
   <script>
     (function () {
       var t = "night";
@@ -20,12 +20,64 @@
   <link rel="preload" href="{{ url_for('static', filename='fonts/cormorant-garamond-700.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=EB+Garamond:ital@0;1&family=Inter:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    {% block head %}{% endblock %}
+  {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}{% endblock %}">
   <div id="progress"></div>
-  <header><a href="/">Story Loom</a></header>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="{{ url_for('home') }}">
+        <span class="mark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.2A8 8 0 1 1 21 12z"/></svg>
+        </span>
+        <span>Real Talk<br>With Simantoi</span>
+      </a>
+      <nav class="links">
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="{{ url_for('home') }}#stories">Stories</a>
+        <a href="{{ url_for('watch') }}">Watch</a>
+        <a href="{{ url_for('home') }}#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <a class="btn small" href="#contact">Subscribe</a>
+    </div>
+  </header>
+
   <main>{% block content %}{% endblock %}</main>
+
+  <footer class="site-footer" id="contact">
+    <div class="wrap">
+      <div class="fgrid">
+        <div>
+          <h4>Real Talk With Simantoi</h4>
+          <p>Honest storytelling for real life. Sharing stories that connect, heal and inspire.</p>
+        </div>
+        <nav>
+          <h4>Explore</h4>
+          <a href="{{ url_for('home') }}#stories">Stories</a>
+          <a href="{{ url_for('watch') }}">Watch</a>
+          <a href="{{ url_for('home') }}#about">About</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <div>
+          <h4>Join the Conversation</h4>
+          <p>Get new stories delivered to your inbox. Your email is only used to share new stories.</p>
+          <form class="signup" method="post" action="{{ url_for('subscribe') }}">
+            <input type="email" name="email" placeholder="Enter your email" required maxlength="120" aria-label="Email address">
+            <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button class="btn small" type="submit">Subscribe</button>
+          </form>
+          {% set sub = request.args.get('sub') %}
+          {% if sub == 'ok' %}<p class="note ok">Thank you, you’re on the list!</p>
+          {% elif sub == 'dup' %}<p class="note">You’re already subscribed. Thank you!</p>
+          {% elif sub == 'bad' %}<p class="note bad">That email doesn’t look right. Please try again.</p>{% endif %}
+        </div>
+      </div>
+      <p class="copy">© {{ year }} Real Talk With Simantoi. All rights reserved.</p>
+    </div>
+  </footer>
+
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>

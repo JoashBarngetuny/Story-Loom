@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block bodyclass %}home{% endblock %}
+{% block content %}
+  <section class="wrap sec">
+    <h2 class="section-title">Watch</h2>
+    <p class="sub">Videos and clips from Simantoi.</p>
+    {% if videos %}
+      <div class="story-grid">
+        {% for v in videos %}{% include "_video_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <p class="sub">Videos and clips are coming soon.</p>
+    {% endif %}
+  </section>
+{% endblock %}

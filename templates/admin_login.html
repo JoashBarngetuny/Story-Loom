@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading">
+    <h1 class="story-title">Admin</h1>
+    {% for m in get_flashed_messages() %}<p class="flash bad">{{ m }}</p>{% endfor %}
+    {% if configured %}
+      <form class="aform" method="post">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+        <label>Password
+          <input type="password" name="password" required autofocus autocomplete="current-password">
+        </label>
+        <button class="btn" type="submit">Log in</button>
+      </form>
+    {% else %}
+      <p>Admin login isn’t set up yet. Create a text file at <code>data/admin_password.txt</code> containing only your chosen password, then refresh this page.</p>
+    {% endif %}
+  </section>
+{% endblock %}

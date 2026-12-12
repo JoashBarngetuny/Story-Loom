@@ -28,6 +28,17 @@
     {% endif %}
     <p class="meta">{{ story.date }} · {{ story.minutes }} min read{% if total > 1 %} · Chapter {{ n }} of {{ total }}{% endif %}</p>
 
+    {% if n == 1 and story.cover %}
+      <figure class="cover">
+        <img src="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }}"
+             srcset="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-800.webp') }} 800w,
+                     {{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }} 1400w"
+             sizes="(max-width: 700px) 100vw, 700px"
+             alt="Cover illustration for {{ story.title }}"
+             width="1400" height="788" fetchpriority="high">
+      </figure>
+    {% endif %}
+
     {% if chapter.title %}
       <h2 class="chapter-title">{{ chapter.title }}</h2>
     {% endif %}
@@ -48,16 +59,6 @@
           </figure>
         {% else %}
           <p>{{ b.text }}</p>
-              {% if n == 1 and story.cover %}
-      <figure class="cover">
-        <img src="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }}"
-             srcset="{{ url_for('static', filename='images/' ~ story.slug ~ '-cover-800.webp') }} 800w,
-                     {{ url_for('static', filename='images/' ~ story.slug ~ '-cover-1400.webp') }} 1400w"
-             sizes="(max-width: 700px) 100vw, 700px"
-             alt="Cover illustration for {{ story.title }}"
-             width="1400" height="788" fetchpriority="high">
-      </figure>
-    {% endif %}
         {% endif %}
       {% endfor %}
     </div>

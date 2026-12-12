@@ -2,29 +2,70 @@
 {% block bodyclass %}home{% endblock %}
 {% block content %}
   <section class="hero">
-    <p class="eyebrow">A quiet place for stories</p>
-    <h1>Settle in.<br>Begin a story.</h1>
-    <p class="lede">Long-form fiction for slow evenings and tired eyes.</p>
+    <h1>Real Life. Real Stories. <em>Real Talk.</em></h1>
+    <p class="lede">Honest stories about life, growth, culture and community, shared with warmth and authenticity.</p>
+    <div class="btns">
+      <a class="btn" href="#stories">Read the Stories →</a>
+      <a class="btn line" href="#about">About Simantoi</a>
+    </div>
+  </section>
+
+  <section class="wrap about" id="about">
+    {% if has_photo %}
+      <img class="photo" src="{{ url_for('static', filename='images/simantoi.webp') }}" alt="Simantoi" width="152" height="152">
+    {% else %}
+      <div class="photo ph" aria-hidden="true">S</div>
+    {% endif %}
+    <div>
+      <h2>About Simantoi</h2>
+      <p>Simantoi is a storyteller, community advocate and writer sharing real experiences to spark connection and conversation. This is a space for honest reflections on identity, resilience, culture and everyday life.</p>
+      <div class="feat">
+        <span><b>Honest stories</b>Told as they were lived</span>
+        <span><b>Community first</b>Conversations that matter</span>
+        <span><b>Fresh reads</b>New stories regularly</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap sec" id="stories">
+    <h2 class="section-title">Latest Stories</h2>
+    <p class="sub">Explore recent reflections, lessons and real-life stories.</p>
     {% if stories %}
-      <a class="begin" href="{{ url_for('story', slug=stories[0].slug) }}">Begin reading</a>
+      <div class="story-grid">
+        {% for s in stories %}
+          {% set first = s.chapters[0].blocks | selectattr('type', 'equalto', 'p') | first %}
+          <a class="story-card" href="{{ url_for('story', slug=s.slug) }}">
+            <div class="art">
+              <span class="chip">{% if s.chapters | length > 1 %}{{ s.chapters | length }} chapters{% else %}Short story{% endif %}</span>
+              {% if s.cover %}
+                <img src="{{ url_for('static', filename='images/' ~ s.slug ~ '-cover-800.webp') }}"
+                     alt="" width="800" height="450" loading="lazy" decoding="async">
+              {% endif %}
+            </div>
+            <div class="cbody">
+              <h3>{{ s.title }}</h3>
+              {% if first %}<p>{{ first.text | truncate(120) }}</p>{% endif %}
+              <p class="meta">{{ s.minutes }} min read · {{ s.date }}</p>
+              <span class="more">Read more →</span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="sub">The first story is on its way.</p>
     {% endif %}
   </section>
 
-  <section class="reading library">
-    <h2 class="section-title">The library</h2>
-    {% for s in stories %}
-      <article class="card{% if s.cover %} has-cover{% endif %}">
-        {% if s.cover %}
-          <a class="thumb" href="{{ url_for('story', slug=s.slug) }}" tabindex="-1" aria-hidden="true">
-            <img src="{{ url_for('static', filename='images/' ~ s.slug ~ '-cover-800.webp') }}"
-                 alt="" width="800" height="450" loading="lazy" decoding="async">
-          </a>
-        {% endif %}
-        <div>
-          <a class="card-title" href="{{ url_for('story', slug=s.slug) }}">{{ s.title }}</a>
-          <p class="meta">{{ s.date }} · {{ s.minutes }} min read</p>
-        </div>
-      </article>
-    {% endfor %}
+  <section class="wrap sec" id="watch">
+    <h2 class="section-title">Watch</h2>
+    <p class="sub">Videos and clips from Simantoi.</p>
+    {% if videos %}
+      <div class="story-grid">
+        {% for v in videos %}{% include "_video_card.html" %}{% endfor %}
+      </div>
+      <p class="center"><a class="btn line small" href="{{ url_for('watch') }}">All videos →</a></p>
+    {% else %}
+      <p class="sub">Videos and clips are coming soon.</p>
+    {% endif %}
   </section>
 {% endblock %}

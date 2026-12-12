@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading">
+    <div class="toolbar">
+      <h1 class="story-title" style="margin:0">Upload a video</h1>
+      <form method="post" action="{{ url_for('admin_logout') }}">
+        <button class="btn line small" type="submit">Log out</button>
+      </form>
+    </div>
+
+    {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+
+    <form class="aform" method="post" action="{{ url_for('admin_upload') }}" enctype="multipart/form-data"
+          onsubmit="var b=this.querySelector('button[type=submit]');b.disabled=true;b.textContent='Uploading… please keep this page open';">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Title
+        <input type="text" name="title" required maxlength="120">
+      </label>
+      <label>Date
+        <input type="date" name="date" value="{{ today }}">
+      </label>
+      <label>Description (optional)
+        <textarea name="desc" rows="4"></textarea>
+      </label>
+
+      <fieldset>
+        <legend>Pick one</legend>
+        <label>A) Paste a YouTube link <span class="hint">best for longer videos</span>
+          <input type="url" name="link" placeholder="https://www.youtube.com/watch?v=...">
+        </label>
+        <label>B) Upload a short clip <span class="hint">.mp4 or .webm, up to {{ max_mb }} MB</span>
+          <input type="file" name="video" accept="video/mp4,video/webm,.mp4,.webm">
+        </label>
+        <label>Thumbnail for the clip (optional) <span class="hint">.jpg, .png or .webp</span>
+          <input type="file" name="poster" accept="image/jpeg,image/png,image/webp">
+        </label>
+      </fieldset>
+
+      <button class="btn" type="submit">Publish video</button>
+    </form>
+
+    <h2 class="chapter-title" style="margin-top:3rem">On the site now</h2>
+    {% if videos %}
+      {% for v in videos %}
+        <div class="vrow">
+          <div>
+            <a href="{{ url_for('video', slug=v.slug) }}"><b>{{ v.title }}</b></a>
+            <div class="meta" style="margin:0">{{ v.date }} · {{ 'YouTube' if v.kind == 'youtube' else 'Uploaded clip' }}</div>
+          </div>
+          <form method="post" action="{{ url_for('admin_delete', slug=v.slug) }}"
+                onsubmit="return confirm('Delete this video from the site?');">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="btn line small" type="submit">Delete</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="sub" style="text-align:left">No videos yet.</p>
+    {% endif %}
+  </section>
+{% endblock %}

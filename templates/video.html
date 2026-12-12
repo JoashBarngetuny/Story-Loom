@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+  <article class="reading video-page">
+    <a class="kicker" href="{{ url_for('watch') }}">← All videos</a>
+    <h1 class="story-title">{{ video.title }}</h1>
+    <p class="meta">{{ video.date }}</p>
+
+    <div class="player{% if video.vertical %} vertical{% endif %}">
+      {% if video.kind == "youtube" %}
+        <iframe src="https://www.youtube-nocookie.com/embed/{{ video.id }}?rel=0"
+                title="{{ video.title }}" loading="lazy" allowfullscreen
+                allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      {% else %}
+        <video controls preload="metadata" playsinline
+               {% if video.poster %}poster="{{ url_for('static', filename='images/' ~ video.poster) }}"{% endif %}>
+          <source src="{{ url_for('static', filename='videos/' ~ video.file) }}">
+          Your browser can’t play this video.
+        </video>
+      {% endif %}
+    </div>
+
+    {% for para in video.desc.split("\n\n") if para.strip() %}
+      <p>{{ para }}</p>
+    {% endfor %}
+  </article>
+{% endblock %}
