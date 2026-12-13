@@ -223,3 +223,9 @@ figure.cover { margin: 0 0 2.5rem; }
 /* Sign-up with bot check */
 .signup { flex-wrap: wrap; }
 .cf-turnstile { flex-basis: 100%; }
+
+/* Admin navigation */
+.anav { display: flex; gap: 1.2rem; margin-bottom: 1.5rem; font-family: var(--sans); font-size: .85rem; font-weight: 500; }
+.anav a { padding: .2rem 0; border-bottom: 2px solid transparent; color: var(--accent); }
+.anav a:hover { border-color: var(--accent); }
+.aform textarea { line-height: 1.5; }

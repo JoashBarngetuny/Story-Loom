@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading">
+    {% include "_admin_nav.html" %}
+    <h1 class="story-title">{{ 'Edit story' if slug else 'Add a story' }}</h1>
+    {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
+    <form class="aform" method="post" enctype="multipart/form-data"
+          onsubmit="var b=this.querySelector('button[type=submit]');b.disabled=true;b.textContent='Saving… please wait';">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Title
+        <input type="text" name="title" value="{{ form.title }}" maxlength="150">
+      </label>
+      <label>Date
+        <input type="date" name="date" value="{{ form.date }}">
+      </label>
+      <label>Cover picture <span class="hint">optional · .jpg, .png or .webp · it is cropped to a wide banner automatically</span>
+        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
+      </label>
+
+      <fieldset>
+        <legend>The story: choose one</legend>
+        <label>A) Type or paste it here
+          <textarea name="text" rows="16">{{ form.text }}</textarea>
+          <span class="hint">Start a line with <b>##</b> to begin a new chapter, for example <b>## Chapter 1: The Ridge</b>. Put <b>* * *</b> on its own line for a scene break.</span>
+        </label>
+        {% if not slug %}
+          <label>B) Upload a Word file <span class="hint">.docx · use the Title style for the story’s title and Heading styles for chapter names</span>
+            <input type="file" name="docx" accept=".docx">
+          </label>
+        {% endif %}
+      </fieldset>
+
+      <button class="btn" type="submit">Save story</button>
+    </form>
+  </section>
+{% endblock %}

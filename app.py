@@ -1,4 +1,5 @@
 import csv
+import zipfile
 import json
 import smtplib
 import ssl
@@ -14,6 +15,8 @@ from pathlib import Path
 from flask import (Flask, render_template, abort, request, redirect,
                    url_for, session, flash)
 
+from storytools import clean_story_text, docx_to_text, save_cover
+
 app = Flask(__name__)
 BASE = Path(__file__).parent
 STORIES_DIR = BASE / "stories"
@@ -27,6 +30,7 @@ YT = re.compile(r"(?:youtu\.be/|youtube\.com/(?:watch\?v=|shorts/|embed/))([\w-]
 DATA_DIR = BASE / "data"
 VIDEO_FILES = BASE / "static" / "videos"
 IMAGES_DIR = BASE / "static" / "images"
+STORY_DIRS = [DATA_DIR / "stories", BASE / "stories"]  # server-made stories first, then ones from the code
 MAX_MB = 50
 POSTER_SIG = {".jpg": b"\xff\xd8", ".jpeg": b"\xff\xd8", ".png": b"\x89PNG", ".webp": b"RIFF"}
 
@@ -75,11 +79,30 @@ def make_blocks(text):
     return blocks
 
 
+def story_path(slug):
+    for d in STORY_DIRS:
+        p = d / f"{slug}.txt"
+        if p.exists():
+            return p
+    return None
+
+
+def story_slugs():
+    slugs = []
+    for d in STORY_DIRS:
+        for p in d.glob("*.txt"):
+            if p.stem not in slugs:
+                slugs.append(p.stem)
+    return slugs
+
+
 def load_story(slug):
-    path = STORIES_DIR / f"{slug}.txt"
-    if not path.exists():
+    path = story_path(slug)
+    if path is None:
         return None
     lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) < 2:
+        return None
     title = lines[0].strip()
     try:
         published = datetime.strptime(lines[1].strip(), "%Y-%m-%d")
@@ -119,8 +142,8 @@ def load_story(slug):
 
 
 def all_stories():
-    stories = [load_story(p.stem) for p in STORIES_DIR.glob("*.txt")]
-    return sorted(stories, key=lambda s: s["published"], reverse=True)
+    stories = [load_story(slug) for slug in story_slugs()]
+    return sorted([s for s in stories if s], key=lambda s: s["published"], reverse=True)
 
 
 def load_video(slug):
@@ -380,8 +403,8 @@ def admin_logout():
     return redirect(url_for("home"))
 
 
-@app.route("/admin")
-def admin():
+@app.route("/admin/videos")
+def admin_videos():
     if not is_admin():
         return redirect(url_for("admin_login"))
     return render_template("admin.html", videos=all_videos(), max_mb=MAX_MB,
@@ -403,7 +426,7 @@ def admin_upload():
         date = datetime.now().strftime("%Y-%m-%d")
     if not title:
         flash("Please give the video a title.")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin_videos"))
 
     slug = slugify(title)
     while (VIDEOS_DIR / f"{slug}.txt").exists():
@@ -416,7 +439,7 @@ def admin_upload():
         video.stream.seek(0)
         if ext not in (".mp4", ".webm") or not looks_like_video(head, ext):
             flash("Please choose an .mp4 or .webm video file.")
-            return redirect(url_for("admin"))
+            return redirect(url_for("admin_videos"))
         VIDEO_FILES.mkdir(parents=True, exist_ok=True)
         video.save(VIDEO_FILES / f"{slug}{ext}")
         link = f"{slug}{ext}"
@@ -430,12 +453,12 @@ def admin_upload():
                 poster.save(IMAGES_DIR / f"{slug}-poster{pext}")
     elif not YT.search(link):
         flash("Paste a YouTube link or choose a video file.")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin_videos"))
 
     VIDEOS_DIR.mkdir(exist_ok=True)
     (VIDEOS_DIR / f"{slug}.txt").write_text(f"{title}\n{date}\n{link}\n\n{desc}\n", encoding="utf-8")
     flash("Published! It’s live on the site now.")
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin_videos"))
 
 
 @app.post("/admin/delete/<slug>")
@@ -451,6 +474,85 @@ def admin_delete(slug):
         if v["poster"]:
             (IMAGES_DIR / v["poster"]).unlink(missing_ok=True)
         flash("Video deleted.")
+    return redirect(url_for("admin_videos"))
+
+
+@app.route("/admin")
+def admin():
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    stories = sorted(all_stories(), key=lambda s: s["published"], reverse=True)
+    mine = {p.stem for p in (DATA_DIR / "stories").glob("*.txt")}
+    return render_template("admin_stories.html", stories=stories, editable=mine)
+
+
+@app.route("/admin/story", methods=["GET", "POST"])
+@app.route("/admin/story/<slug>", methods=["GET", "POST"])
+def admin_story(slug=None):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    folder = DATA_DIR / "stories"
+    form = {"title": "", "date": datetime.now().strftime("%Y-%m-%d"), "text": ""}
+    if slug:
+        path = folder / f"{slug}.txt"
+        if not path.exists():
+            abort(404)
+        lines = path.read_text(encoding="utf-8").splitlines() + ["", "", ""]
+        form = {"title": lines[0], "date": lines[1], "text": "\n".join(lines[3:]).strip()}
+    error = None
+    if request.method == "POST":
+        check_csrf()
+        title = " ".join(request.form.get("title", "").split())[:150]
+        date = request.form.get("date", "").strip()
+        try:
+            datetime.strptime(date, "%Y-%m-%d")
+        except ValueError:
+            date = datetime.now().strftime("%Y-%m-%d")
+        text = request.form.get("text", "")
+        form = {"title": title, "date": date, "text": text}
+        try:
+            doc = request.files.get("docx")
+            if doc and doc.filename:
+                if not doc.filename.lower().endswith(".docx"):
+                    raise ValueError("Please choose a Word file ending in .docx.")
+                try:
+                    doc_title, text = docx_to_text(doc.stream)
+                except (zipfile.BadZipFile, KeyError):
+                    raise ValueError("That doesn’t look like a Word .docx file.")
+                title = title or doc_title[:150]
+            text = clean_story_text(text)
+            form = {"title": title, "date": date, "text": text}
+            if not title or not text:
+                raise ValueError("A story needs a title and some text.")
+            new_slug = slug or slugify(title)
+            while not slug and story_path(new_slug):
+                new_slug += "-" + secrets.token_hex(2)
+            cover = request.files.get("cover")
+            if cover and cover.filename:
+                try:
+                    save_cover(cover, new_slug, IMAGES_DIR)
+                except ImportError:
+                    raise ValueError("The picture tools aren’t installed on the server yet.")
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{new_slug}.txt").write_text(f"{title}\n{date}\n\n{text}\n", encoding="utf-8")
+            flash("Saved! The story is live on the site.")
+            return redirect(url_for("admin"))
+        except ValueError as e:
+            error = str(e)
+    return render_template("admin_story.html", form=form, slug=slug, error=error)
+
+
+@app.post("/admin/story/<slug>/delete")
+def admin_story_delete(slug):
+    if not is_admin():
+        abort(403)
+    check_csrf()
+    path = DATA_DIR / "stories" / f"{slug}.txt"
+    if path.exists():
+        path.unlink()
+        for width in (800, 1400):
+            (IMAGES_DIR / f"{slug}-cover-{width}.webp").unlink(missing_ok=True)
+        flash("Story deleted.")
     return redirect(url_for("admin"))
 
 
@@ -459,7 +561,7 @@ def too_big(e):
     if not is_admin():
         return "That upload is too large.", 413
     flash(f"That file is over {MAX_MB} MB. For longer videos, upload to YouTube and paste the link instead.")
-    return redirect(url_for("admin"))
+    return redirect(request.referrer or url_for("admin"))
 
 
 if __name__ == "__main__":

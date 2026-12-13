@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading">
+    {% include "_admin_nav.html" %}
+    <div class="toolbar">
+      <h1 class="story-title" style="margin:0">Stories</h1>
+      <div class="group">
+        <a class="btn small" href="{{ url_for('admin_story') }}">+ Add a story</a>
+        <form method="post" action="{{ url_for('admin_logout') }}">
+          <button class="btn line small" type="submit">Log out</button>
+        </form>
+      </div>
+    </div>
+
+    {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+
+    {% for s in stories %}
+      <div class="vrow">
+        <div>
+          <a href="{{ url_for('story', slug=s.slug) }}"><b>{{ s.title }}</b></a>
+          <div class="meta" style="margin:0">{{ s.date }} · {{ s.minutes }} min read{% if s.chapters | length > 1 %} · {{ s.chapters | length }} chapters{% endif %}</div>
+        </div>
+        {% if s.slug in editable %}
+          <div class="group">
+            <a class="btn line small" href="{{ url_for('admin_story', slug=s.slug) }}">Edit</a>
+            <form method="post" action="{{ url_for('admin_story_delete', slug=s.slug) }}"
+                  onsubmit="return confirm('Delete this story from the site?');">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <button class="btn line small" type="submit">Delete</button>
+            </form>
+          </div>
+        {% else %}
+          <span class="hint">Built into the site code</span>
+        {% endif %}
+      </div>
+    {% else %}
+      <p>No stories yet. Press “Add a story” to publish the first one.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

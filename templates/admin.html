@@ -2,6 +2,7 @@
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 {% block content %}
   <section class="reading">
+    {% include "_admin_nav.html" %}
     <div class="toolbar">
       <h1 class="story-title" style="margin:0">Upload a video</h1>
       <form method="post" action="{{ url_for('admin_logout') }}">
