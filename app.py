@@ -1,4 +1,5 @@
 import csv
+import textwrap
 import zipfile
 import json
 import smtplib
@@ -12,8 +13,9 @@ import secrets
 import time
 from datetime import datetime
 from pathlib import Path
+from markupsafe import escape
 from flask import (Flask, render_template, abort, request, redirect,
-                   url_for, session, flash)
+                   url_for, session, flash, Response, send_from_directory)
 
 from storytools import clean_story_text, clean_tags, docx_to_text, save_cover
 
@@ -188,22 +190,52 @@ def home():
     photo = (BASE / "static" / "images" / "simantoi.webp").exists()
     everything = all_stories()
     return render_template("home.html", stories=everything[:6], more_stories=len(everything) > 6,
-                           videos=all_videos()[:3], has_photo=photo)
+                           videos=all_videos()[:3], has_photo=photo, meta=page_meta())
+
+
+SITE_DESC = ("Honest stories about life, growth, culture and community, "
+             "shared with warmth and authenticity.")
+
+
+def site_root():
+    return (settings().get("site_url") or request.url_root).rstrip("/")
+
+
+def page_meta(title=None, description=None, image=None, kind="website"):
+    """Details used for the page title, search results and link previews."""
+    root = site_root()
+    if not image:
+        image = url_for("static", filename="share-default.png")
+    if image.startswith("/"):
+        image = root + image
+    return {"title": title, "description": description or SITE_DESC, "image": image,
+            "type": kind, "url": root + request.path}
+
+
+def blurb(text, limit=160):
+    return textwrap.shorten(" ".join((text or "").split()), limit, placeholder="…")
+
+
+def share_image(slug):
+    for name in (f"{slug}-share.jpg", f"{slug}-cover-1400.webp"):
+        if (IMAGES_DIR / name).exists():
+            return url_for("static", filename="images/" + name)
+    return None
 
 
 @app.route("/privacy")
 def privacy():
-    return render_template("privacy.html")
+    return render_template("privacy.html", meta=page_meta("Privacy Policy", "How Real Talk With Simantoi looks after your email address and other personal information."))
 
 
 @app.route("/terms")
 def terms():
-    return render_template("terms.html")
+    return render_template("terms.html", meta=page_meta("Terms & Copyright", "Copyright and terms of use for Real Talk With Simantoi."))
 
 
 @app.route("/contact")
 def contact():
-    return render_template("contact.html")
+    return render_template("contact.html", meta=page_meta("Contact", "Get in touch with Real Talk With Simantoi."))
 
 
 PER_PAGE = 12
@@ -230,12 +262,14 @@ def stories():
     shown = items[(page - 1) * PER_PAGE: page * PER_PAGE]
     return render_template("stories.html", stories=shown, total=len(items), q=q, tag=tag,
                            tag_names=sorted(names.items(), key=lambda kv: kv[1].lower()),
-                           page=page, pages=pages)
+                           page=page, pages=pages,
+                           meta=page_meta("Stories", "Browse and search every story on Real Talk With Simantoi."))
 
 
 @app.route("/watch")
 def watch():
-    return render_template("watch.html", videos=all_videos())
+    return render_template("watch.html", videos=all_videos(),
+                           meta=page_meta("Watch", "Videos and clips from Simantoi."))
 
 
 @app.route("/watch/<slug>")
@@ -243,7 +277,9 @@ def video(slug):
     v = load_video(slug)
     if v is None:
         abort(404)
-    return render_template("video.html", video=v)
+    image = v["thumb"] or (url_for("static", filename="images/" + v["poster"]) if v["poster"] else None)
+    return render_template("video.html", video=v,
+                           meta=page_meta(v["title"], blurb(v["desc"]) or None, image, "video.other"))
 
 
 PENDING_FILE = DATA_DIR / "pending.csv"
@@ -389,8 +425,11 @@ def story(slug, n=1):
     total = len(s["chapters"])
     if n < 1 or n > total:
         abort(404)
-    return render_template("story.html", story=s,
-                           chapter=s["chapters"][n - 1], n=n, total=total)
+    chapter = s["chapters"][n - 1]
+    first = next((b["text"] for b in chapter["blocks"] if b["type"] == "p"), "")
+    title = s["title"] + (": " + chapter["title"] if n > 1 and chapter["title"] else "")
+    return render_template("story.html", story=s, chapter=chapter, n=n, total=total,
+                           meta=page_meta(title, blurb(first) or None, share_image(slug), "article"))
 
 
 # ---------- Admin: password-protected video upload ----------
@@ -606,8 +645,42 @@ def admin_story_delete(slug):
         path.unlink()
         for width in (800, 1400):
             (IMAGES_DIR / f"{slug}-cover-{width}.webp").unlink(missing_ok=True)
+        (IMAGES_DIR / f"{slug}-share.jpg").unlink(missing_ok=True)
         flash("Story deleted.")
     return redirect(url_for("admin"))
+
+
+@app.route("/favicon.ico")
+def favicon():
+    return send_from_directory(BASE / "static", "favicon.ico")
+
+
+@app.route("/robots.txt")
+def robots():
+    body = f"User-agent: *\nDisallow: /admin\nDisallow: /confirm/\nSitemap: {site_root()}/sitemap.xml\n"
+    return Response(body, mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    root = site_root()
+    urls = [(root + url_for(e), None) for e in ("home", "stories", "watch", "privacy", "terms", "contact")]
+    for s in all_stories():
+        day = s["published"].strftime("%Y-%m-%d")
+        for n in range(1, len(s["chapters"]) + 1):
+            path = url_for("story", slug=s["slug"], n=n) if n > 1 else url_for("story", slug=s["slug"])
+            urls.append((root + path, day))
+    for v in all_videos():
+        urls.append((root + url_for("video", slug=v["slug"]), v["published"].strftime("%Y-%m-%d")))
+    rows = "".join("<url><loc>%s</loc>%s</url>" % (escape(u), "<lastmod>%s</lastmod>" % d if d else "") for u, d in urls)
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + rows + "</urlset>")
+    return Response(xml, mimetype="application/xml")
+
+
+@app.errorhandler(404)
+def not_found(e):
+    return render_template("404.html"), 404
 
 
 @app.errorhandler(413)

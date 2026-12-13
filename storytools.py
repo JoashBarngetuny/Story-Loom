@@ -62,6 +62,7 @@ def save_cover(file, slug, images_dir):
     for width in (1400, 800):
         img.resize((width, round(width * 9 / 16))).save(
             Path(images_dir) / f"{slug}-cover-{width}.webp", "WEBP", quality=82)
+    img.resize((1200, 675)).save(Path(images_dir) / f"{slug}-share.jpg", "JPEG", quality=85)  # link previews
 
 
 def clean_tags(raw):

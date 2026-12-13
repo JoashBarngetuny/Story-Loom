@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading legal" style="text-align:center">
+    <h1 class="story-title">This page wandered off</h1>
+    <p>We couldn’t find what you were looking for. It may have moved, or the link may have a typo.</p>
+    <p>
+      <a class="btn" href="{{ url_for('stories') }}">Browse the stories</a>
+      <a class="btn line" href="{{ url_for('home') }}">Back home</a>
+    </p>
+  </section>
+{% endblock %}

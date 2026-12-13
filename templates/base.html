@@ -3,7 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Real Talk With Simantoi</title>
+  {% set m = meta if meta is defined else {} %}
+  <title>{{ (m.title ~ ' | Real Talk With Simantoi') if m.title else 'Real Talk With Simantoi' }}</title>
+  {% if m.url %}
+  <meta name="description" content="{{ m.description }}">
+  <link rel="canonical" href="{{ m.url }}">
+  <meta property="og:site_name" content="Real Talk With Simantoi">
+  <meta property="og:type" content="{{ m.type }}">
+  <meta property="og:title" content="{{ m.title or 'Real Talk With Simantoi' }}">
+  <meta property="og:description" content="{{ m.description }}">
+  <meta property="og:url" content="{{ m.url }}">
+  <meta property="og:image" content="{{ m.image }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% endif %}
+  <meta name="theme-color" content="#1c0f24">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='apple-touch-icon.png') }}">
   <script>
     (function () {
       var t = "night";
