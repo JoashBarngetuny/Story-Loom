@@ -38,7 +38,7 @@
         <a href="{{ url_for('stories') }}">Stories</a>
         <a href="{{ url_for('watch') }}">Watch</a>
         <a href="{{ url_for('home') }}#about">About</a>
-        <a href="#contact">Contact</a>
+        <a href="{{ url_for('contact') }}">Contact</a>
       </nav>
       <a class="btn small" href="#contact">Subscribe</a>
     </div>
@@ -58,7 +58,7 @@
           <a href="{{ url_for('stories') }}">Stories</a>
           <a href="{{ url_for('watch') }}">Watch</a>
           <a href="{{ url_for('home') }}#about">About</a>
-          <a href="#contact">Contact</a>
+          <a href="{{ url_for('contact') }}">Contact</a>
         </nav>
         <div>
           <h4>Join the Conversation</h4>
@@ -78,6 +78,7 @@
         </div>
       </div>
       <p class="copy">© {{ year }} Real Talk With Simantoi. All rights reserved.</p>
+      <p class="copy"><a href="{{ url_for('privacy') }}">Privacy</a> · <a href="{{ url_for('terms') }}">Terms &amp; copyright</a> · <a href="{{ url_for('contact') }}">Contact</a></p>
     </div>
   </footer>
 

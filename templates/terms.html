@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block head %}<meta name="description" content="Copyright and terms of use for Real Talk With Simantoi.">{% endblock %}
+{% block content %}
+  <article class="reading legal">
+    <h1 class="story-title">Terms &amp; Copyright</h1>
+    <p class="meta">Last updated {{ legal_updated }}</p>
+
+    <p>Welcome to Real Talk With Simantoi. By using this site, you agree to the terms below. They are written to protect the writing and to keep the site a good place for everyone.</p>
+
+    <h2>Copyright</h2>
+    <p>© {{ year }} Real Talk With Simantoi. Unless stated otherwise, all stories, writing, photographs, illustrations, videos and design on this site are original work and are protected by copyright. All rights are reserved.</p>
+
+    <h2>What you are welcome to do</h2>
+    <ul>
+      <li>Read the stories and watch the videos for your own enjoyment.</li>
+      <li>Share links to any page.</li>
+      <li>Quote a short excerpt, with clear credit to Simantoi and a link back to the original page.</li>
+    </ul>
+
+    <h2>What needs permission</h2>
+    <ul>
+      <li>Copying, reposting or republishing a whole story, or large parts of one.</li>
+      <li>Translating, adapting, recording or selling any of the work.</li>
+      <li>Using the writing to train artificial intelligence systems, or collecting it automatically (scraping).</li>
+    </ul>
+    <p>To ask for permission, email {% include "_contact_link.html" %}. We are happy to hear from readers, teachers, podcasters and publishers.</p>
+
+    <h2>Using the site</h2>
+    <p>Please don’t try to break into, overload or disrupt the site, and don’t use the sign-up form to subscribe other people without their knowledge.</p>
+
+    <h2>Third-party content</h2>
+    <p>Videos from other platforms, such as YouTube, are shown under those platforms’ own terms. Links to other websites are provided for convenience, and we are not responsible for what they contain.</p>
+
+    <h2>About the stories</h2>
+    <p>The stories reflect the author’s own experiences, imagination and opinions. They are shared for reflection and conversation, and they are not professional advice.</p>
+
+    <h2>No guarantees</h2>
+    <p>We work hard to keep the site running, but it is provided “as is”, and we can’t promise it will always be available or free of errors.</p>
+
+    <h2>Changes</h2>
+    <p>We may update these terms from time to time. The date at the top shows when they last changed.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about these terms? Reach us at {% include "_contact_link.html" %}.</p>
+  </article>
+{% endblock %}

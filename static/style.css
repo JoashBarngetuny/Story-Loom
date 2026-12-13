@@ -229,3 +229,23 @@ figure.cover { margin: 0 0 2.5rem; }
 .anav a { padding: .2rem 0; border-bottom: 2px solid transparent; color: var(--accent); }
 .anav a:hover { border-color: var(--accent); }
 .aform textarea { line-height: 1.5; }
+
+/* Stories page */
+.search { display: flex; gap: .5rem; max-width: 520px; margin: 0 auto 1.2rem; }
+.search input { flex: 1; min-width: 0; padding: .65rem .9rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 1rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-bottom: 1.2rem; }
+.tagchip { font-family: var(--sans); font-size: .78rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 99px; color: var(--muted); }
+.tagchip:hover { border-color: var(--accent); color: var(--text); }
+.tagchip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.count { text-align: center; color: var(--muted); font-family: var(--sans); font-size: .8rem; margin: 0 0 1.4rem; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; font-family: var(--sans); font-size: .85rem; color: var(--muted); }
+.pager a { color: var(--accent); font-weight: 500; }
+
+/* Legal pages */
+.legal { font-size: 1.1rem; }
+.legal h2 { font-family: var(--display); font-size: 1.55em; margin: 2rem 0 .4rem; color: var(--h1); }
+.legal p { margin: 0 0 1rem; }
+.legal ul { padding-left: 1.2rem; margin: 0 0 1.2rem; }
+.legal li { margin: .45rem 0; }
+.legal a:not(.btn) { color: var(--accent); text-decoration: underline; }
+.copy a:hover { text-decoration: underline; }

@@ -1,0 +1,1 @@
+{% if contact_email %}<a href="mailto:{{ contact_email }}">{{ contact_email }}</a>{% else %}<a href="{{ url_for('contact') }}">our contact page</a>{% endif %}

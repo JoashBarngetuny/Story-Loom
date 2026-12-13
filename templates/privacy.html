@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block head %}<meta name="description" content="How Real Talk With Simantoi handles your email address and other personal information.">{% endblock %}
+{% block content %}
+  <article class="reading legal">
+    <h1 class="story-title">Privacy Policy</h1>
+    <p class="meta">Last updated {{ legal_updated }}</p>
+
+    <p>Your privacy matters to us. This page explains, in plain language, what personal information Real Talk With Simantoi (“we”, “us”) collects, why we collect it, and the choices you have.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li><b>Your email address</b>, if you subscribe. We also record the date and time you confirmed. Until you confirm, your request is held temporarily and expires after 48 hours.</li>
+      <li><b>Messages you send us</b>, including your email address and anything you write to us.</li>
+      <li><b>Technical information</b>, such as your IP address and browser type, which our hosting provider records in routine server logs to keep the site running and secure.</li>
+    </ul>
+    <p>You don’t need an account to read the stories, and we don’t ask for your name or any other details.</p>
+
+    <h2>How we use it</h2>
+    <ul>
+      <li>To send you a confirmation email, and then to send you stories and updates from the site if you subscribed.</li>
+      <li>To reply to messages you send us.</li>
+      <li>To protect the site from spam, bots and misuse.</li>
+    </ul>
+    <p>We email you only because you asked us to, which means we rely on your consent. You can withdraw it at any time.</p>
+
+    <h2>Services that help us run the site</h2>
+    <p>These companies may receive technical information such as your IP address when you use the site:</p>
+    <ul>
+      <li><b>Web hosting</b> (PythonAnywhere) stores the site, the stories and the subscriber list.</li>
+      <li><b>Cloudflare Turnstile</b> is the bot check on our sign-up form. It looks at technical details of your browser to tell people from bots.</li>
+      <li><b>An email provider</b> (currently Gmail) delivers our confirmation emails.</li>
+      <li><b>Google Fonts</b> supplies the typefaces used on the site.</li>
+      <li><b>YouTube</b> provides the player and thumbnails for videos we feature. We use its privacy-enhanced player mode.</li>
+    </ul>
+    <p>Each of these services has its own privacy policy, which applies to the information it handles.</p>
+
+    <h2>Cookies and browser storage</h2>
+    <p>We don’t use advertising or tracking cookies, and we currently don’t run analytics. Your choices of colour theme and text size are saved in your browser’s local storage, on your own device, so the site can remember them. We never receive that information. The services listed above may set their own cookies or storage. If we add analytics later, we will update this page first.</p>
+
+    <h2>Sharing your information</h2>
+    <p>We never sell or rent your email address. We share information only with the services listed above, which help us run the site, or if the law requires it.</p>
+
+    <h2>How long we keep it</h2>
+    <p>We keep your email address until you unsubscribe or ask us to delete it. Server logs are kept by our hosting provider under its own policies.</p>
+
+    <h2>Your rights and choices</h2>
+    <p>You can ask us at any time to tell you what information we hold about you, to correct it, to delete it, or to stop using it. To unsubscribe, or to make any of these requests, email {% include "_contact_link.html" %}. Every email we send will also tell you how to unsubscribe.</p>
+    <p>If you are in Kenya, the Data Protection Act, 2019 gives you rights including being informed about how your data is used, access, correction, deletion and objection. You can also complain to the Office of the Data Protection Commissioner (odpc.go.ke).</p>
+
+    <h2>Security</h2>
+    <p>We use an encrypted (HTTPS) connection, protect the site’s admin area with a password, and keep the subscriber list private. No system is perfectly secure, but we take care of your information.</p>
+
+    <h2>Children</h2>
+    <p>This site is not directed at children, and we don’t knowingly collect their personal information. If you believe a child has subscribed, please contact us and we will remove the address.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>If we change how we handle personal information, we will update this page and its date.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about privacy? Reach us at {% include "_contact_link.html" %}.</p>
+  </article>
+{% endblock %}

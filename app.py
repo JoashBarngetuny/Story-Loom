@@ -191,6 +191,21 @@ def home():
                            videos=all_videos()[:3], has_photo=photo)
 
 
+@app.route("/privacy")
+def privacy():
+    return render_template("privacy.html")
+
+
+@app.route("/terms")
+def terms():
+    return render_template("terms.html")
+
+
+@app.route("/contact")
+def contact():
+    return render_template("contact.html")
+
+
 PER_PAGE = 12
 
 
@@ -245,7 +260,10 @@ def settings():
 
 @app.context_processor
 def inject_turnstile():
-    return {"turnstile_site_key": settings().get("turnstile_site_key", "")}
+    cfg = settings()
+    return {"turnstile_site_key": cfg.get("turnstile_site_key", ""),
+            "contact_email": cfg.get("contact_email", ""),
+            "legal_updated": "December 2026"}
 
 
 def read_rows(path):
@@ -601,4 +619,4 @@ def too_big(e):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)   
+    app.run(debug=True)

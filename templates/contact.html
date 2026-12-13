@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block head %}<meta name="description" content="Get in touch with Real Talk With Simantoi.">{% endblock %}
+{% block content %}
+  <article class="reading legal">
+    <h1 class="story-title">Contact</h1>
+    <p>We’d love to hear from you: a thought about a story, a question, a request for permission to share something, or a request to unsubscribe or have your details removed.</p>
+    {% if contact_email %}
+      <p><a class="btn" href="mailto:{{ contact_email }}">Email {{ contact_email }}</a></p>
+    {% else %}
+      <p>Our contact email will appear here very soon.</p>
+    {% endif %}
+    <p>Want new stories in your inbox? Use the sign-up form at the bottom of any page. You’ll get a short email asking you to confirm, and you can unsubscribe whenever you like.</p>
+    <p>You can read how we look after your information in our <a href="{{ url_for('privacy') }}">Privacy Policy</a>.</p>
+  </article>
+{% endblock %}
