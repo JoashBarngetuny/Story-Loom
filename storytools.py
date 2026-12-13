@@ -62,3 +62,14 @@ def save_cover(file, slug, images_dir):
     for width in (1400, 800):
         img.resize((width, round(width * 9 / 16))).save(
             Path(images_dir) / f"{slug}-cover-{width}.webp", "WEBP", quality=82)
+
+
+def clean_tags(raw):
+    """'Culture, growth ,culture' -> ['Culture', 'growth'] (max 6, no duplicates)."""
+    seen, out = set(), []
+    for t in re.split(r"[,;\n]", raw or ""):
+        t = " ".join(t.split())[:30]
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    return out[:6]

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block bodyclass %}home{% endblock %}
+{% block content %}
+  <section class="wrap sec">
+    <h1 class="section-title">Stories</h1>
+    <p class="sub">Search for a word, or pick a topic.</p>
+
+    <form class="search" method="get" action="{{ url_for('stories') }}">
+      <input type="search" name="q" value="{{ q }}" placeholder="Search stories…" aria-label="Search stories">
+      {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+      <button class="btn small" type="submit">Search</button>
+    </form>
+
+    {% if tag_names %}
+      <div class="tags">
+        <a class="tagchip{% if not tag %} on{% endif %}" href="{{ url_for('stories', q=q or None) }}">All</a>
+        {% for key, name in tag_names %}
+          <a class="tagchip{% if tag == key %} on{% endif %}" href="{{ url_for('stories', tag=key, q=q or None) }}">{{ name }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <p class="count">{{ total }} {{ 'story' if total == 1 else 'stories' }}{% if q %} matching “{{ q }}”{% endif %}</p>
+
+    {% if stories %}
+      <div class="story-grid">
+        {% for s in stories %}{% include "_story_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <p class="sub">Nothing matches that yet. <a href="{{ url_for('stories') }}" style="color:var(--accent)">See all stories</a></p>
+    {% endif %}
+
+    {% if pages > 1 %}
+      <nav class="pager">
+        {% if page > 1 %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, page=page - 1) }}">← Newer</a>{% else %}<span></span>{% endif %}
+        <span>Page {{ page }} of {{ pages }}</span>
+        {% if page < pages %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, page=page + 1) }}">Older →</a>{% else %}<span></span>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+{% endblock %}

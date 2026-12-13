@@ -15,7 +15,7 @@ from pathlib import Path
 from flask import (Flask, render_template, abort, request, redirect,
                    url_for, session, flash)
 
-from storytools import clean_story_text, docx_to_text, save_cover
+from storytools import clean_story_text, clean_tags, docx_to_text, save_cover
 
 app = Flask(__name__)
 BASE = Path(__file__).parent
@@ -104,9 +104,12 @@ def load_story(slug):
     if len(lines) < 2:
         return None
     title = lines[0].strip()
+    tags = []
+    if len(lines) > 2 and lines[2].lower().startswith("tags:"):
+        tags = [t.strip() for t in lines[2][5:].split(",") if t.strip()]
     try:
         published = datetime.strptime(lines[1].strip(), "%Y-%m-%d")
-        body_lines = lines[3:]
+        body_lines = lines[4:] if tags else lines[3:]
     except (ValueError, IndexError):
         published = datetime.fromtimestamp(path.stat().st_mtime)
         body_lines = lines[2:]
@@ -134,10 +137,11 @@ def load_story(slug):
                          "blocks": make_blocks(body),
                          "minutes": max(1, round(words / 200))})
 
-    return {"slug": slug, "title": title, "published": published,
+    return {"slug": slug, "tags": tags, "title": title, "published": published,
             "date": published.strftime("%B %d, %Y"),
             "minutes": max(1, round(total_words / 200)),
             "chapters": chapters,
+            "text": " ".join(b["text"] for c in chapters for b in c["blocks"] if b["type"] == "p"),
             "cover": (BASE / "static" / "images" / f"{slug}-cover-800.webp").exists()}
 
 
@@ -182,8 +186,36 @@ def all_videos():
 @app.route("/")
 def home():
     photo = (BASE / "static" / "images" / "simantoi.webp").exists()
-    return render_template("home.html", stories=all_stories(),
+    everything = all_stories()
+    return render_template("home.html", stories=everything[:6], more_stories=len(everything) > 6,
                            videos=all_videos()[:3], has_photo=photo)
+
+
+PER_PAGE = 12
+
+
+@app.route("/stories")
+def stories():
+    q = request.args.get("q", "").strip()[:80]
+    tag = request.args.get("tag", "").strip().lower()
+    everything = all_stories()
+    names = {}
+    for st in everything:
+        for t in st["tags"]:
+            names.setdefault(t.lower(), t)
+    items = everything
+    if tag:
+        items = [st for st in items if tag in [t.lower() for t in st["tags"]]]
+    if q:
+        words = q.lower().split()
+        items = [st for st in items
+                 if all(w in " ".join([st["title"], " ".join(st["tags"]), st["text"]]).lower() for w in words)]
+    pages = max(1, -(-len(items) // PER_PAGE))
+    page = min(max(1, request.args.get("page", 1, type=int)), pages)
+    shown = items[(page - 1) * PER_PAGE: page * PER_PAGE]
+    return render_template("stories.html", stories=shown, total=len(items), q=q, tag=tag,
+                           tag_names=sorted(names.items(), key=lambda kv: kv[1].lower()),
+                           page=page, pages=pages)
 
 
 @app.route("/watch")
@@ -492,13 +524,15 @@ def admin_story(slug=None):
     if not is_admin():
         return redirect(url_for("admin_login"))
     folder = DATA_DIR / "stories"
-    form = {"title": "", "date": datetime.now().strftime("%Y-%m-%d"), "text": ""}
+    form = {"title": "", "date": datetime.now().strftime("%Y-%m-%d"), "tags": "", "text": ""}
     if slug:
         path = folder / f"{slug}.txt"
         if not path.exists():
             abort(404)
         lines = path.read_text(encoding="utf-8").splitlines() + ["", "", ""]
-        form = {"title": lines[0], "date": lines[1], "text": "\n".join(lines[3:]).strip()}
+        tags = lines[2][5:].strip() if lines[2].lower().startswith("tags:") else ""
+        form = {"title": lines[0], "date": lines[1], "tags": tags,
+                "text": "\n".join(lines[4 if tags else 3:]).strip()}
     error = None
     if request.method == "POST":
         check_csrf()
@@ -509,7 +543,8 @@ def admin_story(slug=None):
         except ValueError:
             date = datetime.now().strftime("%Y-%m-%d")
         text = request.form.get("text", "")
-        form = {"title": title, "date": date, "text": text}
+        tags = ", ".join(clean_tags(request.form.get("tags", "")))
+        form = {"title": title, "date": date, "tags": tags, "text": text}
         try:
             doc = request.files.get("docx")
             if doc and doc.filename:
@@ -521,7 +556,7 @@ def admin_story(slug=None):
                     raise ValueError("That doesn’t look like a Word .docx file.")
                 title = title or doc_title[:150]
             text = clean_story_text(text)
-            form = {"title": title, "date": date, "text": text}
+            form = {"title": title, "date": date, "tags": tags, "text": text}
             if not title or not text:
                 raise ValueError("A story needs a title and some text.")
             new_slug = slug or slugify(title)
@@ -534,7 +569,8 @@ def admin_story(slug=None):
                 except ImportError:
                     raise ValueError("The picture tools aren’t installed on the server yet.")
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / f"{new_slug}.txt").write_text(f"{title}\n{date}\n\n{text}\n", encoding="utf-8")
+            (folder / f"{new_slug}.txt").write_text(
+                f"{title}\n{date}\n" + (f"tags: {tags}\n" if tags else "") + f"\n{text}\n", encoding="utf-8")
             flash("Saved! The story is live on the site.")
             return redirect(url_for("admin"))
         except ValueError as e:
@@ -565,4 +601,4 @@ def too_big(e):
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True)   

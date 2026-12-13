@@ -15,6 +15,9 @@
       <label>Date
         <input type="date" name="date" value="{{ form.date }}">
       </label>
+      <label>Tags <span class="hint">optional · separated by commas, for example: culture, growth</span>
+        <input type="text" name="tags" value="{{ form.tags }}" maxlength="120">
+      </label>
       <label>Cover picture <span class="hint">optional · .jpg, .png or .webp · it is cropped to a wide banner automatically</span>
         <input type="file" name="cover" accept="image/jpeg,image/png,image/webp">
       </label>

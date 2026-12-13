@@ -1,0 +1,16 @@
+{% set first = s.chapters[0].blocks | selectattr('type', 'equalto', 'p') | first %}
+<a class="story-card" href="{{ url_for('story', slug=s.slug) }}">
+  <div class="art">
+    <span class="chip">{% if s.tags %}{{ s.tags[0] }}{% elif s.chapters | length > 1 %}{{ s.chapters | length }} chapters{% else %}Short story{% endif %}</span>
+    {% if s.cover %}
+      <img src="{{ url_for('static', filename='images/' ~ s.slug ~ '-cover-800.webp') }}"
+           alt="" width="800" height="450" loading="lazy" decoding="async">
+    {% endif %}
+  </div>
+  <div class="cbody">
+    <h3>{{ s.title }}</h3>
+    {% if first %}<p>{{ first.text | truncate(120) }}</p>{% endif %}
+    <p class="meta">{{ s.minutes }} min read · {{ s.date }}</p>
+    <span class="more">Read more →</span>
+  </div>
+</a>
