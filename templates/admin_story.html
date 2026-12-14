@@ -15,6 +15,16 @@
       <label>Date
         <input type="date" name="date" value="{{ form.date }}">
       </label>
+      <label>Kind of work
+        <select name="category">
+          <option value="">Not set</option>
+          {% for c in categories %}<option value="{{ c }}" {% if form.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Language <span class="hint">pick one or type your own</span>
+        <input type="text" name="lang" value="{{ form.lang }}" list="langs" maxlength="40" placeholder="English">
+        <datalist id="langs">{% for l in languages %}<option value="{{ l }}">{% endfor %}</datalist>
+      </label>
       <label>Tags <span class="hint">optional · separated by commas, for example: culture, growth</span>
         <input type="text" name="tags" value="{{ form.tags }}" maxlength="120">
       </label>
@@ -23,13 +33,27 @@
       </label>
 
       <fieldset>
+        <legend>Who can read it</legend>
+        <label>Access
+          <select name="access">
+            <option value="free" {% if form.access == 'free' %}selected{% endif %}>Everyone, free</option>
+            <option value="members" {% if form.access == 'members' %}selected{% endif %}>Free start, members for the rest</option>
+          </select>
+        </label>
+        <label>Free chapters before the lock <span class="hint">only used for “members” stories, and only once membership is switched on</span>
+          <input type="number" name="free_chapters" min="0" max="999" value="{{ form.free_chapters }}">
+        </label>
+        <label class="check"><input type="checkbox" name="tip" {% if form.tip %}checked{% endif %}> Show the tip button at the end of this story</label>
+      </fieldset>
+
+      <fieldset>
         <legend>The story: choose one</legend>
         <label>A) Type or paste it here
           <textarea name="text" rows="16">{{ form.text }}</textarea>
-          <span class="hint">Start a line with <b>##</b> to begin a new chapter, for example <b>## Chapter 1: The Ridge</b>. Put <b>* * *</b> on its own line for a scene break.</span>
+          <span class="hint">Start a line with <b>##</b> to begin a new chapter, for example <b>## Chapter 1: The Ridge</b>. To release a chapter on a later day, add a date: <b>## Chapter 4 | 2027-02-05</b>. Put <b>* * *</b> on its own line for a scene break.</span>
         </label>
         {% if not slug %}
-          <label>B) Upload a Word file <span class="hint">.docx · use the Title style for the story’s title and Heading styles for chapter names</span>
+          <label>B) Upload a Word file <span class="hint">.docx · use the Title style for the story’s title and Heading styles for chapter names (you can add “| date” to a heading)</span>
             <input type="file" name="docx" accept=".docx">
           </label>
         {% endif %}

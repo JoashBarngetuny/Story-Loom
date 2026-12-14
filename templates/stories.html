@@ -3,19 +3,37 @@
 {% block content %}
   <section class="wrap sec">
     <h1 class="section-title">Stories</h1>
-    <p class="sub">Search for a word, or pick a topic.</p>
+    <p class="sub">Search for a word, or browse by kind, language or topic.</p>
 
     <form class="search" method="get" action="{{ url_for('stories') }}">
       <input type="search" name="q" value="{{ q }}" placeholder="Search stories…" aria-label="Search stories">
       {% if tag %}<input type="hidden" name="tag" value="{{ tag }}">{% endif %}
+      {% if cat %}<input type="hidden" name="cat" value="{{ cat }}">{% endif %}
+      {% if lang %}<input type="hidden" name="lang" value="{{ lang }}">{% endif %}
       <button class="btn small" type="submit">Search</button>
     </form>
 
+    {% if cat_names %}
+      <div class="tags" aria-label="Kind">
+        <a class="tagchip{% if not cat %} on{% endif %}" href="{{ url_for('stories', q=q or None, tag=tag or None, lang=lang or None) }}">All kinds</a>
+        {% for key, name in cat_names %}
+          <a class="tagchip{% if cat == key %} on{% endif %}" href="{{ url_for('stories', cat=key, q=q or None, tag=tag or None, lang=lang or None) }}">{{ name }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% if lang_names | length > 1 or lang %}
+      <div class="tags" aria-label="Language">
+        <a class="tagchip{% if not lang %} on{% endif %}" href="{{ url_for('stories', q=q or None, tag=tag or None, cat=cat or None) }}">All languages</a>
+        {% for key, name in lang_names %}
+          <a class="tagchip{% if lang == key %} on{% endif %}" href="{{ url_for('stories', lang=key, q=q or None, tag=tag or None, cat=cat or None) }}">{{ name }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
     {% if tag_names %}
-      <div class="tags">
-        <a class="tagchip{% if not tag %} on{% endif %}" href="{{ url_for('stories', q=q or None) }}">All</a>
+      <div class="tags" aria-label="Topic">
+        <a class="tagchip{% if not tag %} on{% endif %}" href="{{ url_for('stories', q=q or None, cat=cat or None, lang=lang or None) }}">All topics</a>
         {% for key, name in tag_names %}
-          <a class="tagchip{% if tag == key %} on{% endif %}" href="{{ url_for('stories', tag=key, q=q or None) }}">{{ name }}</a>
+          <a class="tagchip{% if tag == key %} on{% endif %}" href="{{ url_for('stories', tag=key, q=q or None, cat=cat or None, lang=lang or None) }}">{{ name }}</a>
         {% endfor %}
       </div>
     {% endif %}
@@ -32,9 +50,9 @@
 
     {% if pages > 1 %}
       <nav class="pager">
-        {% if page > 1 %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, page=page - 1) }}">← Newer</a>{% else %}<span></span>{% endif %}
+        {% if page > 1 %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, cat=cat or None, lang=lang or None, page=page - 1) }}">← Newer</a>{% else %}<span></span>{% endif %}
         <span>Page {{ page }} of {{ pages }}</span>
-        {% if page < pages %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, page=page + 1) }}">Older →</a>{% else %}<span></span>{% endif %}
+        {% if page < pages %}<a href="{{ url_for('stories', q=q or None, tag=tag or None, cat=cat or None, lang=lang or None, page=page + 1) }}">Older →</a>{% else %}<span></span>{% endif %}
       </nav>
     {% endif %}
   </section>

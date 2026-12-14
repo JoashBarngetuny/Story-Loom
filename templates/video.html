@@ -20,8 +20,10 @@
       {% endif %}
     </div>
 
+    {% include "_sponsor.html" %}
     {% for para in video.desc.split("\n\n") if para.strip() %}
       <p>{{ para }}</p>
     {% endfor %}
+    {% if tip_url %}{% include "_tip.html" %}{% endif %}
   </article>
 {% endblock %}

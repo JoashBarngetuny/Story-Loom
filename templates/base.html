@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ page_lang or 'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -75,6 +75,9 @@
           <a href="{{ url_for('watch') }}">Watch</a>
           <a href="{{ url_for('home') }}#about">About</a>
           <a href="{{ url_for('contact') }}">Contact</a>
+          <a href="{{ url_for('write_with_us') }}">Write with us</a>
+          <a href="{{ url_for('partner') }}">Partner with us</a>
+          {% if tip_url %}<a href="{{ tip_url }}" target="_blank" rel="noopener">Support the writing</a>{% endif %}
         </nav>
         <div>
           <h4>Join the Conversation</h4>

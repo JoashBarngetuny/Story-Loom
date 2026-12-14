@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block head %}
-  {% if n < total %}
+  {% if nxt and nxt_state == 'open' %}
     <link rel="prefetch" href="{{ url_for('story', slug=story.slug, n=n+1) }}">
   {% endif %}
 {% endblock %}
 {% block content %}
   <article class="reading" data-chapter="{{ n }}"
     data-prev="{{ url_for('story', slug=story.slug, n=n-1) if n > 1 else '' }}"
-    data-next="{{ url_for('story', slug=story.slug, n=n+1) if n < total else '' }}">
+    data-next="{{ url_for('story', slug=story.slug, n=n+1) if nxt and nxt_state == 'open' else '' }}">
 
     <div class="toolbar">
       <div class="group">
@@ -26,7 +26,23 @@
     {% else %}
       <a class="kicker" href="{{ url_for('story', slug=story.slug, n=1) }}">{{ story.title }}</a>
     {% endif %}
-    <p class="meta">{{ story.date }} · {{ story.minutes }} min read{% if total > 1 %} · Chapter {{ n }} of {{ total }}{% endif %}</p>
+    <p class="meta">{{ story.date }} · {{ story.minutes }} min read{% if story.lang %} · {{ story.lang }}{% endif %}{% if total > 1 %} · Chapter {{ n }} of {{ total }}{% endif %}</p>
+
+    {% if preview %}<p class="flash">Preview: this chapter is scheduled for {{ chapter.publish_at.strftime('%d %B %Y') }} and only you can see it for now.</p>{% endif %}
+
+    {% if total > 1 %}
+      <details class="toc">
+        <summary>All chapters ({{ total }})</summary>
+        <ol>
+          {% for c in toc %}
+            <li class="{{ c.state }}">
+              {% if c.state == 'open' %}<a href="{{ url_for('story', slug=story.slug, n=c.n) }}">{{ c.title }}</a>
+              {% else %}<span>{{ c.title }}</span> <em>{% if c.state == 'soon' %}arrives {{ c.publish_at.strftime('%d %B') }}{% else %}members{% endif %}</em>{% endif %}
+            </li>
+          {% endfor %}
+        </ol>
+      </details>
+    {% endif %}
 
     {% if n == 1 and story.cover %}
       <figure class="cover">
@@ -43,7 +59,7 @@
       <h2 class="chapter-title">{{ chapter.title }}</h2>
     {% endif %}
 
-    <div class="story-body">
+    <div class="story-body"{% if story.lang_code and story.lang_code != 'en' %} lang="{{ story.lang_code }}"{% endif %}>
       {% for b in chapter.blocks %}
         {% if b.type == "break" %}
           <div class="scene-break" aria-hidden="true">✦</div>
@@ -67,11 +83,17 @@
       {% if n > 1 %}
         <a href="{{ url_for('story', slug=story.slug, n=n-1) }}">← Previous</a>
       {% else %}<span></span>{% endif %}
-      {% if n < total %}
+      {% if nxt and nxt_state == 'open' %}
         <a href="{{ url_for('story', slug=story.slug, n=n+1) }}">Next chapter →</a>
+      {% elif nxt and nxt_state == 'soon' %}
+        <span class="soon">Next chapter on {{ nxt.publish_at.strftime('%d %B %Y') }}</span>
+      {% elif nxt %}
+        <a href="{{ url_for('story', slug=story.slug, n=n+1) }}">Continue with membership →</a>
       {% else %}
-        <a href="/">The end · Back to the library</a>
+        <a href="{{ url_for('stories') }}">The end · More stories</a>
       {% endif %}
     </nav>
+
+    {% if tip_url and story.tip and not nxt %}{% include "_tip.html" %}{% endif %}
   </article>
 {% endblock %}

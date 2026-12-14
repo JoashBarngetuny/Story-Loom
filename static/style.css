@@ -249,3 +249,20 @@ figure.cover { margin: 0 0 2.5rem; }
 .legal li { margin: .45rem 0; }
 .legal a:not(.btn) { color: var(--accent); text-decoration: underline; }
 .copy a:hover { text-decoration: underline; }
+
+/* Serials, tips, sponsors, writers */
+.toc { border: 1px solid var(--line); border-radius: 10px; padding: .6rem 1rem; margin: 0 0 1.8rem; font-family: var(--sans); font-size: .85rem; }
+.toc summary { cursor: pointer; font-weight: 500; color: var(--accent); }
+.toc ol { margin: .6rem 0 .2rem; padding-left: 1.3rem; }
+.toc li { margin: .3rem 0; }
+.toc li.soon, .toc li.members { color: var(--muted); }
+.toc li em { font-style: normal; font-size: .75rem; margin-left: .4rem; }
+.soon { color: var(--muted); }
+.tip { margin-top: 3rem; padding: 1.2rem 1.4rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: center; font-size: .95em; }
+.tip p { margin: 0 0 .9rem; }
+.sponsor { font-family: var(--sans); font-size: .82rem; color: var(--muted); margin: -1rem 0 1.6rem; }
+.sponsor a { color: var(--accent); text-decoration: underline; }
+.band { text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 2rem 1.4rem; }
+.band h2 { font-family: var(--display); font-size: 2rem; margin: 0 0 .4rem; color: var(--h1); }
+.band p { max-width: 36rem; margin: 0 auto 1.2rem; color: var(--muted); }
+.aform label.check { display: flex; gap: .6rem; align-items: center; font-weight: 400; }

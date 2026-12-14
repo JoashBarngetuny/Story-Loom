@@ -1,4 +1,5 @@
 import csv
+from zoneinfo import ZoneInfo
 import textwrap
 import zipfile
 import json
@@ -17,7 +18,8 @@ from markupsafe import escape
 from flask import (Flask, render_template, abort, request, redirect,
                    url_for, session, flash, Response, send_from_directory)
 
-from storytools import clean_story_text, clean_tags, docx_to_text, save_cover
+from storytools import (clean_story_text, clean_tags, docx_to_text, lang_code, save_cover,
+                        split_chapter_heading, split_header)
 
 app = Flask(__name__)
 BASE = Path(__file__).parent
@@ -98,6 +100,13 @@ def story_slugs():
     return slugs
 
 
+def nairobi_today():
+    try:
+        return datetime.now(ZoneInfo("Africa/Nairobi")).date()
+    except Exception:
+        return datetime.now().date()
+
+
 def load_story(slug):
     path = story_path(slug)
     if path is None:
@@ -106,16 +115,14 @@ def load_story(slug):
     if len(lines) < 2:
         return None
     title = lines[0].strip()
-    tags = []
-    if len(lines) > 2 and lines[2].lower().startswith("tags:"):
-        tags = [t.strip() for t in lines[2][5:].split(",") if t.strip()]
+    meta = {}
     try:
         published = datetime.strptime(lines[1].strip(), "%Y-%m-%d")
-        body_lines = lines[4:] if tags else lines[3:]
-    except (ValueError, IndexError):
+        meta, body_lines = split_header(lines[2:])
+    except ValueError:
         published = datetime.fromtimestamp(path.stat().st_mtime)
         body_lines = lines[2:]
-
+    tags = [t.strip() for t in meta.get("tags", "").split(",") if t.strip()]
     text = "\n".join(body_lines).strip()
 
     raw = []
@@ -129,21 +136,33 @@ def load_story(slug):
             current["lines"].append(line)
     raw.append(current)
 
-    chapters = []
-    total_words = 0
+    today = nairobi_today()
+    chapters, live_words = [], 0
     for c in raw:
+        ctitle, when = split_chapter_heading(c["title"]) if c["title"] else (None, None)
         body = "\n".join(c["lines"]).strip()
         words = len(body.split())
-        total_words += words
-        chapters.append({"title": c["title"],
-                         "blocks": make_blocks(body),
-                         "minutes": max(1, round(words / 200))})
+        live = when is None or when <= today  # chapters with a future date stay hidden
+        if live:
+            live_words += words
+        chapters.append({"title": ctitle, "blocks": make_blocks(body), "minutes": max(1, round(words / 200)),
+                         "publish_at": when, "live": live})
 
+    access = "members" if meta.get("access", "").lower() == "members" else "free"
+    try:
+        free_chapters = max(0, int(meta.get("free_chapters", "2")))
+    except ValueError:
+        free_chapters = 2
+    open_part = chapters[:free_chapters] if access == "members" else chapters
+    lang = meta.get("lang", "")
     return {"slug": slug, "tags": tags, "title": title, "published": published,
             "date": published.strftime("%B %d, %Y"),
-            "minutes": max(1, round(total_words / 200)),
+            "category": meta.get("category", ""), "lang": lang, "lang_code": lang_code(lang),
+            "access": access, "free_chapters": free_chapters, "tip": meta.get("tip", "").lower() != "off",
+            "minutes": max(1, round(live_words / 200)),
             "chapters": chapters,
-            "text": " ".join(b["text"] for c in chapters for b in c["blocks"] if b["type"] == "p"),
+            "excerpt": next((b["text"] for c in open_part if c["live"] for b in c["blocks"] if b["type"] == "p"), ""),
+            "text": " ".join(b["text"] for c in chapters if c["live"] for b in c["blocks"] if b["type"] == "p"),
             "cover": (BASE / "static" / "images" / f"{slug}-cover-800.webp").exists()}
 
 
@@ -212,6 +231,12 @@ def page_meta(title=None, description=None, image=None, kind="website"):
             "type": kind, "url": root + request.path}
 
 
+def safe_url(url):
+    """Only allow secure links typed into settings.json."""
+    url = (url or "").strip()
+    return url if url.startswith("https://") else ""
+
+
 def blurb(text, limit=160):
     return textwrap.shorten(" ".join((text or "").split()), limit, placeholder="…")
 
@@ -245,14 +270,27 @@ PER_PAGE = 12
 def stories():
     q = request.args.get("q", "").strip()[:80]
     tag = request.args.get("tag", "").strip().lower()
+    cat = request.args.get("cat", "").strip().lower()
+    lang = request.args.get("lang", "").strip().lower()
     everything = all_stories()
-    names = {}
-    for st in everything:
-        for t in st["tags"]:
-            names.setdefault(t.lower(), t)
+
+    def names(values):
+        found = {}
+        for v in values:
+            if v:
+                found.setdefault(v.lower(), v)
+        return sorted(found.items(), key=lambda kv: kv[1].lower())
+
+    tag_names = names(t for st in everything for t in st["tags"])
+    cat_names = names(st["category"] for st in everything)
+    lang_names = names(st["lang"] for st in everything)
     items = everything
     if tag:
         items = [st for st in items if tag in [t.lower() for t in st["tags"]]]
+    if cat:
+        items = [st for st in items if st["category"].lower() == cat]
+    if lang:
+        items = [st for st in items if st["lang"].lower() == lang]
     if q:
         words = q.lower().split()
         items = [st for st in items
@@ -260,8 +298,8 @@ def stories():
     pages = max(1, -(-len(items) // PER_PAGE))
     page = min(max(1, request.args.get("page", 1, type=int)), pages)
     shown = items[(page - 1) * PER_PAGE: page * PER_PAGE]
-    return render_template("stories.html", stories=shown, total=len(items), q=q, tag=tag,
-                           tag_names=sorted(names.items(), key=lambda kv: kv[1].lower()),
+    return render_template("stories.html", stories=shown, total=len(items), q=q, tag=tag, cat=cat, lang=lang,
+                           tag_names=tag_names, cat_names=cat_names, lang_names=lang_names,
                            page=page, pages=pages,
                            meta=page_meta("Stories", "Browse and search every story on Real Talk With Simantoi."))
 
@@ -297,9 +335,15 @@ def settings():
 @app.context_processor
 def inject_turnstile():
     cfg = settings()
+    sponsor = {"name": cfg.get("sponsor_name", ""), "url": safe_url(cfg.get("sponsor_url", "")),
+               "text": cfg.get("sponsor_text", "")}
     return {"turnstile_site_key": cfg.get("turnstile_site_key", ""),
             "contact_email": cfg.get("contact_email", ""),
-            "legal_updated": "December 2026"}
+            "legal_updated": "December 2026",
+            "tip_url": safe_url(cfg.get("tip_url", "")),
+            "tip_label": cfg.get("tip_label") or "Leave a tip",
+            "membership_url": safe_url(cfg.get("membership_url", "")),
+            "sponsor": sponsor if sponsor["name"] and sponsor["url"] else None}
 
 
 def read_rows(path):
@@ -416,6 +460,24 @@ def confirm(token):
                            text="Thank you for subscribing to Real Talk With Simantoi.")
 
 
+def is_member():
+    """Becomes real when paid membership and member login are built. For now nobody is a member."""
+    return False
+
+
+def chapter_state(s, n, public=False):
+    """'open', 'soon' (scheduled for later) or 'members' (locked) for chapter number n."""
+    ch = s["chapters"][n - 1]
+    if is_admin() and not public:
+        return "open"  # the admin can preview everything
+    if not ch["live"]:
+        return "soon"
+    gate = s["access"] == "members" and bool(settings().get("membership_open"))
+    if gate and n > s["free_chapters"] and not (is_member() and not public):
+        return "members"
+    return "open"
+
+
 @app.route("/story/<slug>")
 @app.route("/story/<slug>/<int:n>")
 def story(slug, n=1):
@@ -426,10 +488,113 @@ def story(slug, n=1):
     if n < 1 or n > total:
         abort(404)
     chapter = s["chapters"][n - 1]
-    first = next((b["text"] for b in chapter["blocks"] if b["type"] == "p"), "")
+    state = chapter_state(s, n)
+    toc = [{"n": i, "title": c["title"] or f"Part {i}", "state": chapter_state(s, i), "publish_at": c["publish_at"]}
+           for i, c in enumerate(s["chapters"], 1)]
     title = s["title"] + (": " + chapter["title"] if n > 1 and chapter["title"] else "")
-    return render_template("story.html", story=s, chapter=chapter, n=n, total=total,
+    common = dict(story=s, chapter=chapter, n=n, total=total, toc=toc, page_lang=s["lang_code"])
+    if state != "open":
+        return render_template("locked.html", state=state, **common,
+                               meta=page_meta(title, None, share_image(slug), "article"))
+    first = next((b["text"] for b in chapter["blocks"] if b["type"] == "p"), "")
+    nxt = s["chapters"][n] if n < total else None
+    return render_template("story.html", **common, nxt=nxt,
+                           nxt_state=chapter_state(s, n + 1) if nxt else None,
+                           preview=is_admin() and not chapter["live"],
                            meta=page_meta(title, blurb(first) or None, share_image(slug), "article"))
+
+
+# ---------- Writers' interest form and sponsor page ----------
+
+WRITERS_FILE = DATA_DIR / "writers.csv"
+GENRES = ["Modern African fiction", "Poetry", "Spoken word", "Cultural essays",
+          "Local-language works", "English-language works"]
+
+
+def cell(value):
+    """Keep spreadsheet programs from running text that starts with = + - or @."""
+    value = " ".join(str(value).split())
+    return "'" + value if value[:1] in "=+-@" else value
+
+
+def _smtp_send(msg):
+    s = settings()
+    ctx = ssl.create_default_context()
+    port = int(s.get("port", 587))
+    if port == 465:
+        srv = smtplib.SMTP_SSL(s["host"], port, context=ctx, timeout=20)
+    else:
+        srv = smtplib.SMTP(s["host"], port, timeout=20)
+        srv.starttls(context=ctx)
+    with srv:
+        srv.login(s["user"], s["password"])
+        srv.send_message(msg)
+
+
+def notify_owner(subject, body):
+    s = settings()
+    to = s.get("contact_email") or s.get("user")
+    if not to or not all(s.get(k) for k in ("host", "user", "password", "from")):
+        return
+    msg = EmailMessage()
+    msg["Subject"], msg["From"], msg["To"] = subject, s["from"], to
+    msg.set_content(body)
+    try:
+        _smtp_send(msg)
+    except Exception as e:
+        print("Could not send the notification email:", e)
+
+
+@app.route("/write-with-us", methods=["GET", "POST"])
+def write_with_us():
+    s = settings()
+    ready = bool(s.get("turnstile_site_key") and s.get("turnstile_secret"))
+    form = {"name": "", "email": "", "langs": "", "sample": "", "message": "", "genres": []}
+    error = None
+    if request.method == "POST":
+        form = {"name": " ".join(request.form.get("name", "").split())[:80],
+                "email": request.form.get("email", "").strip().lower()[:120],
+                "langs": " ".join(request.form.get("langs", "").split())[:120],
+                "sample": request.form.get("sample", "").strip()[:300],
+                "message": request.form.get("message", "").strip()[:1500],
+                "genres": [g for g in request.form.getlist("genres") if g in GENRES]}
+        ip = request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+        if not ready:
+            error = "This form isn’t available right now. Please email us instead."
+        elif request.form.get("website"):  # hidden trap field
+            return redirect(url_for("write_with_us", sent=1))
+        elif too_many(ip):
+            error = "Too many attempts. Please try again later."
+        elif not human_ok(request.form.get("cf-turnstile-response", ""), ip):
+            error = "We couldn’t verify that you’re human. Please try again."
+        elif not form["name"] or not EMAIL.match(form["email"]) or not request.form.get("consent"):
+            error = "Please add your name, a valid email address, and tick the box to agree."
+        elif form["sample"] and not form["sample"].startswith(("http://", "https://")):
+            error = "A sample link should start with http:// or https://"
+        else:
+            write_header = not WRITERS_FILE.exists()
+            DATA_DIR.mkdir(exist_ok=True)
+            with WRITERS_FILE.open("a", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                if write_header:
+                    w.writerow(["time", "name", "email", "writes", "languages", "sample", "message"])
+                w.writerow([datetime.now().isoformat(timespec="seconds"), cell(form["name"]), cell(form["email"]),
+                            cell(", ".join(form["genres"])), cell(form["langs"]), cell(form["sample"]),
+                            cell(form["message"])])
+            threading.Thread(target=notify_owner, daemon=True, args=(
+                "New writer interest: " + form["name"],
+                f"Name: {form['name']}\nEmail: {form['email']}\nWrites: {', '.join(form['genres'])}\n"
+                f"Languages: {form['langs']}\nSample: {form['sample']}\n\n{form['message']}\n")).start()
+            return redirect(url_for("write_with_us", sent=1))
+    return render_template("write_with_us.html", genres=GENRES, form=form, error=error,
+                           sent=bool(request.args.get("sent")),
+                           meta=page_meta("Write with us", "African writers: tell us what you write and be part of a growing home for African voices."))
+
+
+@app.route("/partner")
+def partner():
+    return render_template("partner.html",
+                           meta=page_meta("Partner with us", "Sponsor stories, series and videos on Real Talk With Simantoi."))
 
 
 # ---------- Admin: password-protected video upload ----------
@@ -575,21 +740,45 @@ def admin():
     return render_template("admin_stories.html", stories=stories, editable=mine)
 
 
+CATEGORIES = ["Fiction", "Novel", "Poetry", "Essay", "Spoken word"]
+LANGUAGES = ["English", "Kiswahili", "Kikuyu", "Luo", "Kalenjin", "Luhya", "Yoruba", "Igbo", "Hausa",
+             "Zulu", "Xhosa", "Amharic", "Arabic", "French", "Portuguese"]
+
+
+def story_header(f):
+    rows = []
+    if f["tags"]:
+        rows.append("tags: " + f["tags"])
+    if f["category"]:
+        rows.append("category: " + f["category"])
+    if f["lang"]:
+        rows.append("lang: " + f["lang"])
+    if f["access"] == "members":
+        rows += ["access: members", f"free_chapters: {f['free_chapters']}"]
+    if not f["tip"]:
+        rows.append("tip: off")
+    return "".join(r + "\n" for r in rows)
+
+
 @app.route("/admin/story", methods=["GET", "POST"])
 @app.route("/admin/story/<slug>", methods=["GET", "POST"])
 def admin_story(slug=None):
     if not is_admin():
         return redirect(url_for("admin_login"))
     folder = DATA_DIR / "stories"
-    form = {"title": "", "date": datetime.now().strftime("%Y-%m-%d"), "tags": "", "text": ""}
+    form = {"title": "", "date": datetime.now().strftime("%Y-%m-%d"), "tags": "", "category": "", "lang": "",
+            "access": "free", "free_chapters": "2", "tip": True, "text": ""}
     if slug:
         path = folder / f"{slug}.txt"
         if not path.exists():
             abort(404)
-        lines = path.read_text(encoding="utf-8").splitlines() + ["", "", ""]
-        tags = lines[2][5:].strip() if lines[2].lower().startswith("tags:") else ""
-        form = {"title": lines[0], "date": lines[1], "tags": tags,
-                "text": "\n".join(lines[4 if tags else 3:]).strip()}
+        lines = path.read_text(encoding="utf-8").splitlines() + ["", ""]
+        meta, body = split_header(lines[2:])
+        form.update(title=lines[0], date=lines[1], tags=meta.get("tags", ""), category=meta.get("category", ""),
+                    lang=meta.get("lang", ""),
+                    access="members" if meta.get("access", "").lower() == "members" else "free",
+                    free_chapters=meta.get("free_chapters", "2"), tip=meta.get("tip", "").lower() != "off",
+                    text="\n".join(body).strip())
     error = None
     if request.method == "POST":
         check_csrf()
@@ -599,9 +788,18 @@ def admin_story(slug=None):
             datetime.strptime(date, "%Y-%m-%d")
         except ValueError:
             date = datetime.now().strftime("%Y-%m-%d")
+        category = request.form.get("category", "").strip()
+        try:
+            free_chapters = max(0, min(999, int(request.form.get("free_chapters", "2"))))
+        except ValueError:
+            free_chapters = 2
         text = request.form.get("text", "")
-        tags = ", ".join(clean_tags(request.form.get("tags", "")))
-        form = {"title": title, "date": date, "tags": tags, "text": text}
+        form.update(title=title, date=date, text=text,
+                    tags=", ".join(clean_tags(request.form.get("tags", ""))),
+                    category=category if category in CATEGORIES else "",
+                    lang=" ".join(request.form.get("lang", "").split())[:40],
+                    access="members" if request.form.get("access") == "members" else "free",
+                    free_chapters=free_chapters, tip=request.form.get("tip") == "on")
         try:
             doc = request.files.get("docx")
             if doc and doc.filename:
@@ -613,7 +811,7 @@ def admin_story(slug=None):
                     raise ValueError("That doesn’t look like a Word .docx file.")
                 title = title or doc_title[:150]
             text = clean_story_text(text)
-            form = {"title": title, "date": date, "tags": tags, "text": text}
+            form.update(title=title, text=text)
             if not title or not text:
                 raise ValueError("A story needs a title and some text.")
             new_slug = slug or slugify(title)
@@ -627,12 +825,13 @@ def admin_story(slug=None):
                     raise ValueError("The picture tools aren’t installed on the server yet.")
             folder.mkdir(parents=True, exist_ok=True)
             (folder / f"{new_slug}.txt").write_text(
-                f"{title}\n{date}\n" + (f"tags: {tags}\n" if tags else "") + f"\n{text}\n", encoding="utf-8")
+                f"{title}\n{date}\n{story_header(form)}\n{text}\n", encoding="utf-8")
             flash("Saved! The story is live on the site.")
             return redirect(url_for("admin"))
         except ValueError as e:
             error = str(e)
-    return render_template("admin_story.html", form=form, slug=slug, error=error)
+    return render_template("admin_story.html", form=form, slug=slug, error=error,
+                           categories=CATEGORIES, languages=LANGUAGES)
 
 
 @app.post("/admin/story/<slug>/delete")
@@ -664,10 +863,12 @@ def robots():
 @app.route("/sitemap.xml")
 def sitemap():
     root = site_root()
-    urls = [(root + url_for(e), None) for e in ("home", "stories", "watch", "privacy", "terms", "contact")]
+    urls = [(root + url_for(e), None) for e in ("home", "stories", "watch", "write_with_us", "partner", "privacy", "terms", "contact")]
     for s in all_stories():
         day = s["published"].strftime("%Y-%m-%d")
         for n in range(1, len(s["chapters"]) + 1):
+            if chapter_state(s, n, public=True) != "open":
+                continue
             path = url_for("story", slug=s["slug"], n=n) if n > 1 else url_for("story", slug=s["slug"])
             urls.append((root + path, day))
     for v in all_videos():

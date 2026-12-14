@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+  <article class="reading legal">
+    <h1 class="story-title">Write with us</h1>
+    <p>Africa has a wealth of stories, poems and ideas, and too few places to share them. We’re building a home for African voices, and we’d love to hear from you.</p>
+    <p>We’re especially interested in modern African fiction, poetry, spoken word, cultural essays, and work in local languages as well as English. Your writing stays yours: writers keep their copyright.</p>
+    <p>We’re opening the doors step by step. Tell us a little about yourself, and we’ll be in touch as soon as we’re ready to welcome new work.</p>
+
+    {% if sent %}<p class="flash">Thank you! We’ve received your details and will be in touch.</p>{% endif %}
+    {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+
+    <form class="aform" method="post">
+      <label>Your name
+        <input type="text" name="name" value="{{ form.name }}" maxlength="80" required>
+      </label>
+      <label>Your email
+        <input type="email" name="email" value="{{ form.email }}" maxlength="120" required>
+      </label>
+      <fieldset>
+        <legend>What do you write or create?</legend>
+        {% for g in genres %}
+          <label class="check"><input type="checkbox" name="genres" value="{{ g }}" {% if g in form.genres %}checked{% endif %}> {{ g }}</label>
+        {% endfor %}
+      </fieldset>
+      <label>Languages you write in <span class="hint">for example: Kiswahili, English</span>
+        <input type="text" name="langs" value="{{ form.langs }}" maxlength="120">
+      </label>
+      <label>A link to a sample of your work <span class="hint">optional</span>
+        <input type="url" name="sample" value="{{ form.sample }}" maxlength="300" placeholder="https://">
+      </label>
+      <label>Anything you’d like us to know <span class="hint">optional</span>
+        <textarea name="message" rows="4" maxlength="1500">{{ form.message }}</textarea>
+      </label>
+      <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input type="checkbox" name="consent" required> I agree that Real Talk With Simantoi may store these details and contact me about publishing my work. See the <a href="{{ url_for('privacy') }}" style="color:var(--accent)">Privacy Policy</a>.</label>
+      {% if turnstile_site_key %}<div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-theme="dark"></div>{% endif %}
+      <button class="btn" type="submit">Send</button>
+    </form>
+  </article>
+{% endblock %}

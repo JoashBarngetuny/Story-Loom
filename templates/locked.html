@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <article class="reading legal" style="text-align:center">
+    <a class="kicker" href="{{ url_for('story', slug=story.slug) }}">{{ story.title }}</a>
+    {% if chapter.title %}<h1 class="story-title">{{ chapter.title }}</h1>{% endif %}
+    {% if state == 'soon' %}
+      <p>This chapter arrives on <b>{{ chapter.publish_at.strftime('%d %B %Y') }}</b>.</p>
+      <p>Subscribe and we’ll let you know when new chapters are out.</p>
+      <p><a class="btn" href="#contact">Subscribe for updates</a></p>
+    {% else %}
+      <p>The rest of this story is for members.</p>
+      {% if membership_url %}
+        <p><a class="btn" href="{{ membership_url }}" target="_blank" rel="noopener">Become a member</a></p>
+      {% else %}
+        <p>Membership is opening soon. Subscribe below and you’ll hear first.</p>
+        <p><a class="btn" href="#contact">Subscribe for updates</a></p>
+      {% endif %}
+    {% endif %}
+    <p><a href="{{ url_for('story', slug=story.slug) }}">← Back to the beginning</a></p>
+  </article>
+{% endblock %}

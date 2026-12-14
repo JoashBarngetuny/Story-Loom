@@ -1,6 +1,7 @@
 """Helpers that turn pasted text, Word files and pictures into site content."""
 import re
 import zipfile
+from datetime import datetime
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -74,3 +75,41 @@ def clean_tags(raw):
             seen.add(t.lower())
             out.append(t)
     return out[:6]
+
+
+HEADER_KEYS = {"tags", "category", "lang", "access", "free_chapters", "tip"}
+LANG_CODES = {"english": "en", "kiswahili": "sw", "swahili": "sw", "sheng": "sw", "kikuyu": "ki", "gikuyu": "ki",
+              "luo": "luo", "dholuo": "luo", "kalenjin": "kln", "luhya": "luy", "yoruba": "yo", "igbo": "ig",
+              "hausa": "ha", "zulu": "zu", "isizulu": "zu", "xhosa": "xh", "isixhosa": "xh", "amharic": "am",
+              "arabic": "ar", "french": "fr", "portuguese": "pt", "somali": "so"}
+
+
+def split_header(lines):
+    """Read optional 'key: value' lines (tags, category, lang, ...) that follow the date.
+    Returns (settings, remaining body lines). Old files with no header still work."""
+    meta, i = {}, 0
+    while i < len(lines):
+        m = re.match(r"^([A-Za-z_]+):\s*(.*)$", lines[i].strip())
+        if m and m.group(1).lower() in HEADER_KEYS:
+            meta[m.group(1).lower()] = m.group(2).strip()
+            i += 1
+        else:
+            break
+    if i < len(lines) and not lines[i].strip():
+        i += 1
+    return meta, lines[i:]
+
+
+def split_chapter_heading(text):
+    """'Chapter 4 | 2027-02-05' -> ('Chapter 4', date). Without a date -> (text, None)."""
+    title, sep, when = (text or "").partition("|")
+    if sep:
+        try:
+            return title.strip(), datetime.strptime(when.strip(), "%Y-%m-%d").date()
+        except ValueError:
+            pass
+    return (text or "").strip(), None
+
+
+def lang_code(name):
+    return LANG_CODES.get((name or "").strip().lower(), "")
