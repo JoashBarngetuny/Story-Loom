@@ -94,6 +94,6 @@
       {% endif %}
     </nav>
 
-    {% if tip_url and story.tip and not nxt %}{% include "_tip.html" %}{% endif %}
+    {% if tip_url and story.tip and not nxt %}{% include "_tip.html" ignore missing %}{% endif %}
   </article>
 {% endblock %}
