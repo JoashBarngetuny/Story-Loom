@@ -325,21 +325,35 @@ ATTEMPTS = {}
 NEEDED = ("host", "user", "password", "from", "site_url", "turnstile_site_key", "turnstile_secret")
 
 
-def settings():
+def settings_status():
+    """Returns (settings, problem). A typo in settings.json switches sign-up, tips and the bot check off,
+    so the problem is written to the server log and shown to the admin."""
+    path = DATA_DIR / "settings.json"
+    if not path.exists():
+        return {}, ""
     try:
-        return json.loads((DATA_DIR / "settings.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+        cfg = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(cfg, dict):
+            raise ValueError("the file must be one { ... } block")
+        return cfg, ""
+    except (OSError, ValueError) as e:
+        print("PROBLEM in data/settings.json:", e)
+        return {}, str(e)
+
+
+def settings():
+    return settings_status()[0]
 
 
 @app.context_processor
 def inject_turnstile():
-    cfg = settings()
+    cfg, problem = settings_status()
     sponsor = {"name": cfg.get("sponsor_name", ""), "url": safe_url(cfg.get("sponsor_url", "")),
                "text": cfg.get("sponsor_text", "")}
     return {"turnstile_site_key": cfg.get("turnstile_site_key", ""),
             "contact_email": cfg.get("contact_email", ""),
             "legal_updated": "December 2026",
+            "settings_problem": problem if is_admin() else "",
             "tip_url": safe_url(cfg.get("tip_url", "")),
             "tip_label": cfg.get("tip_label") or "Leave a tip",
             "membership_url": safe_url(cfg.get("membership_url", "")),
