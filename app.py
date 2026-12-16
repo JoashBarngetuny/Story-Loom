@@ -470,6 +470,7 @@ def confirm(token):
     if not any(r[1] == email for r in read_rows(SUBS_FILE)):
         with SUBS_FILE.open("a", newline="", encoding="utf-8") as f:
             csv.writer(f).writerow([datetime.now().isoformat(timespec="seconds"), email])
+        threading.Thread(target=send_welcome, args=(email,), daemon=True).start()
     write_rows(PENDING_FILE, [r for r in pending if r is not match])
     return render_template("message.html", heading="You’re subscribed",
                            text="Thank you for subscribing to Real Talk With Simantoi.")
@@ -744,6 +745,220 @@ def admin_delete(slug):
             (IMAGES_DIR / v["poster"]).unlink(missing_ok=True)
         flash("Video deleted.")
     return redirect(url_for("admin_videos"))
+
+
+# ---------- Newsletter, sent from the site ----------
+
+NEWS_DIR = DATA_DIR / "newsletters"
+NEWS_LOCK = DATA_DIR / "newsletter.lock"
+SEND_LOG = DATA_DIR / "newsletter-sends.log"  # one timestamp per email sent, never the address
+NEWS_ID = re.compile(r"^\d{8}-\d{6}-[0-9a-f]{4}$")
+
+
+def mail_ready():
+    cfg = settings()
+    return all(cfg.get(k) for k in ("host", "user", "password", "from", "site_url"))
+
+
+def open_smtp():
+    cfg = settings()
+    ctx = ssl.create_default_context()
+    port = int(cfg.get("port", 587))
+    if port == 465:
+        srv = smtplib.SMTP_SSL(cfg["host"], port, context=ctx, timeout=30)
+    else:
+        srv = smtplib.SMTP(cfg["host"], port, timeout=30)
+        srv.starttls(context=ctx)
+    srv.login(cfg["user"], cfg["password"])
+    return srv
+
+
+def daily_limit():
+    try:
+        return max(1, int(settings().get("newsletter_daily_limit") or 150))
+    except (TypeError, ValueError):
+        return 150
+
+
+def sent_today():
+    if not SEND_LOG.exists():
+        return 0
+    today = datetime.now().strftime("%Y-%m-%d")
+    return sum(1 for line in SEND_LOG.read_text(encoding="utf-8").splitlines() if line.startswith(today))
+
+
+def log_send():
+    with SEND_LOG.open("a", encoding="utf-8") as f:
+        f.write(datetime.now().isoformat(timespec="seconds") + "\n")
+
+
+def build_message(subject, body, email, unsub):
+    """One personal email, with a plain version, a simple designed version and a one-click unsubscribe."""
+    cfg = settings()
+    paragraphs = [p.strip() for p in re.split(r"\n\s*\n", body.strip()) if p.strip()]
+    footer = "You’re receiving this because you subscribed to Real Talk With Simantoi."
+    text = "\n\n".join(paragraphs) + f"\n\n--\n{footer}\nUnsubscribe: {unsub}\n"
+
+    def linked(t):
+        return re.sub(r"(https?://[^\s<]+)", r'<a href="\1" style="color:#7a1235">\1</a>', str(escape(t)))
+
+    html_paras = "".join('<p style="margin:0 0 1em">' + linked(p).replace("\n", "<br>") + "</p>" for p in paragraphs)
+    html = ('<div style="max-width:560px;margin:0 auto;padding:16px;font-family:Georgia,serif;'
+            'font-size:17px;line-height:1.6;color:#2a1424">' + html_paras +
+            '<hr style="border:0;border-top:1px solid #e8dfe3;margin:1.5em 0">'
+            f'<p style="font-size:13px;color:#6f5a66">{footer} '
+            f'<a href="{escape(unsub)}" style="color:#6f5a66">Unsubscribe</a></p></div>')
+    msg = EmailMessage()
+    msg["Subject"] = " ".join(subject.split())
+    msg["From"], msg["To"] = cfg["from"], email
+    if cfg.get("contact_email"):
+        msg["Reply-To"] = cfg["contact_email"]
+    msg["List-Unsubscribe"] = f"<{unsub}>"
+    msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+    msg.set_content(text)
+    msg.add_alternative(html, subtype="html")
+    return msg
+
+
+def take_lock():
+    try:
+        if NEWS_LOCK.exists() and time.time() - NEWS_LOCK.stat().st_mtime > 3600:
+            NEWS_LOCK.unlink()  # a send that stopped unexpectedly an hour ago
+        NEWS_LOCK.open("x").close()
+        return True
+    except FileExistsError:
+        return False
+
+
+def run_newsletter(nid):
+    """Background job. Safe to run again: it skips anyone already emailed and obeys the daily limit."""
+    try:
+        rec = json.loads((NEWS_DIR / f"{nid}.json").read_text(encoding="utf-8"))
+        sent_path = NEWS_DIR / f"{nid}.sent"
+        done = set(sent_path.read_text(encoding="utf-8").split()) if sent_path.exists() else set()
+        current = {r[1] for r in read_rows(SUBS_FILE)}
+        limit = daily_limit()
+        srv = open_smtp()
+        try:
+            for email in rec["recipients"]:
+                if email in done:
+                    continue
+                if sent_today() >= limit:
+                    print("Newsletter paused: the daily limit was reached. Continue tomorrow.")
+                    break
+                if email in current:  # people who unsubscribed meanwhile are skipped
+                    try:
+                        srv.send_message(build_message(rec["subject"], rec["body"], email, unsub_url(email)))
+                    except smtplib.SMTPServerDisconnected:
+                        srv = open_smtp()
+                        srv.send_message(build_message(rec["subject"], rec["body"], email, unsub_url(email)))
+                    except smtplib.SMTPRecipientsRefused:
+                        print("Newsletter: an address was refused and skipped.")
+                    except Exception as e:
+                        print("Newsletter: could not send one email, will retry on Continue:", e)
+                        continue
+                    log_send()
+                    time.sleep(1.2)
+                with sent_path.open("a", encoding="utf-8") as f:
+                    f.write(email + "\n")
+        finally:
+            try:
+                srv.quit()
+            except Exception:
+                pass
+    except Exception as e:
+        print("Newsletter job failed:", e)
+    finally:
+        NEWS_LOCK.unlink(missing_ok=True)
+
+
+def newsletter_history():
+    out = []
+    for f in sorted(NEWS_DIR.glob("*.json"), reverse=True) if NEWS_DIR.exists() else []:
+        try:
+            rec = json.loads(f.read_text(encoding="utf-8"))
+        except ValueError:
+            continue
+        sp = NEWS_DIR / f"{rec['id']}.sent"
+        done = len(sp.read_text(encoding="utf-8").split()) if sp.exists() else 0
+        out.append({"id": rec["id"], "subject": rec["subject"], "created": rec["created"][:16].replace("T", " "),
+                    "total": len(rec["recipients"]), "done": done})
+    return out[:15]
+
+
+def send_welcome(email):
+    """Short welcome email after someone confirms. Change the wording with a welcome_text line in settings.json."""
+    cfg = settings()
+    if not mail_ready():
+        return
+    root = cfg["site_url"].rstrip("/")
+    text = cfg.get("welcome_text") or (
+        "Welcome, and thank you for subscribing to Real Talk With Simantoi.\n\n"
+        "Here you’ll find honest stories about life, growth, culture and community, shared with warmth. "
+        "New stories and chapters will reach your inbox as they are published.\n\n"
+        f"If you’d like to start reading now, visit {root}/stories\n\n"
+        "With thanks,\nReal Talk With Simantoi")
+    try:
+        srv = open_smtp()
+        srv.send_message(build_message("Welcome to Real Talk With Simantoi", text, email, unsub_url(email)))
+        srv.quit()
+        log_send()
+    except Exception as e:
+        print("Could not send the welcome email:", e)
+
+
+@app.route("/admin/newsletter", methods=["GET", "POST"])
+def admin_newsletter():
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    subject, body, error = "", "", None
+    if request.method == "POST":
+        check_csrf()
+        action = request.form.get("action", "")
+        subject = " ".join(request.form.get("subject", "").split())[:150]
+        body = request.form.get("body", "").strip()[:20000]
+        cfg = settings()
+        if not mail_ready():
+            error = "The email settings in settings.json are incomplete, so nothing can be sent."
+        elif action in ("test", "send") and (not subject or not body):
+            error = "Please add a subject and some text."
+        elif action == "test":
+            me = cfg.get("contact_email") or cfg.get("user")
+            try:
+                srv = open_smtp()
+                srv.send_message(build_message("[Test] " + subject, body, me, unsub_url(me)))
+                srv.quit()
+                log_send()
+                flash(f"A test email was sent to {me}. Check your inbox (and spam) before sending to everyone.")
+                return redirect(url_for("admin_newsletter"))
+            except Exception as e:
+                error = f"The test email could not be sent: {e}"
+        elif action in ("send",) or action.startswith("resume:"):
+            if action.startswith("resume:"):
+                nid = action.split(":", 1)[1]
+                if not NEWS_ID.match(nid) or not (NEWS_DIR / f"{nid}.json").exists():
+                    abort(400)
+            else:
+                recipients = [r[1] for r in read_rows(SUBS_FILE)]
+                if not recipients:
+                    error = "There are no confirmed subscribers yet."
+            if not error:
+                if not take_lock():
+                    error = "A newsletter is already being sent. Please wait a few minutes."
+                else:
+                    if action == "send":
+                        NEWS_DIR.mkdir(parents=True, exist_ok=True)
+                        nid = datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + secrets.token_hex(2)
+                        (NEWS_DIR / f"{nid}.json").write_text(json.dumps(
+                            {"id": nid, "subject": subject, "body": body,
+                             "created": datetime.now().isoformat(timespec="seconds"),
+                             "recipients": recipients}), encoding="utf-8")
+                    threading.Thread(target=run_newsletter, args=(nid,), daemon=True).start()
+                    flash("Sending has started. It takes about a second per subscriber. Refresh this page to see progress.")
+                    return redirect(url_for("admin_newsletter"))
+    return render_template("admin_newsletter.html", subject=subject, body=body, error=error,
+                           subs=len(read_rows(SUBS_FILE)), limit=daily_limit(), today=sent_today(),
+                           history=newsletter_history(), busy=NEWS_LOCK.exists(), ready=mail_ready())
 
 
 BACKUP_DIR = BASE.parent / "backups"

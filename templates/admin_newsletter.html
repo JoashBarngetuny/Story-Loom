@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <section class="reading">
+    {% include "_admin_nav.html" %}
+    <div class="toolbar">
+      <h1 class="story-title" style="margin:0">Newsletter</h1>
+      <form method="post" action="{{ url_for('admin_logout') }}">
+        <button class="btn line small" type="submit">Log out</button>
+      </form>
+    </div>
+
+    {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
+    {% if error %}<p class="flash bad">{{ error }}</p>{% endif %}
+    {% if busy %}<p class="flash">A newsletter is being sent right now. Refresh this page in a minute.</p>{% endif %}
+
+    <p class="hint">{{ subs }} confirmed subscriber{{ '' if subs == 1 else 's' }} · {{ today }} of {{ limit }} emails sent today</p>
+
+    <form class="aform" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label>Subject
+        <input type="text" name="subject" value="{{ subject }}" maxlength="150">
+      </label>
+      <label>Message
+        <textarea name="body" rows="14">{{ body }}</textarea>
+        <span class="hint">Separate paragraphs with a blank line. Web addresses become links automatically. Each email gets its own unsubscribe link at the bottom.</span>
+      </label>
+      <div class="group">
+        <button class="btn line" type="submit" name="action" value="test">Send a test to me</button>
+        <button class="btn" type="submit" name="action" value="send"
+                onclick="return confirm('Send this to all {{ subs }} subscribers? Have you checked the test email?');">Send to all subscribers</button>
+      </div>
+    </form>
+
+    <h2 class="chapter-title" style="margin-top:3rem">Sent</h2>
+    {% for h in history %}
+      <div class="vrow">
+        <div><b>{{ h.subject }}</b>
+          <div class="meta" style="margin:0">{{ h.created }} · {{ h.done }} of {{ h.total }} handled</div></div>
+        {% if h.done < h.total and not busy %}
+          <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="btn line small" type="submit" name="action" value="resume:{{ h.id }}">Continue sending</button>
+          </form>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="sub" style="text-align:left">Nothing sent yet.</p>
+    {% endfor %}
+  </section>
+{% endblock %}

@@ -1,6 +1,7 @@
 <nav class="anav">
   <a href="{{ url_for('admin') }}">Stories</a>
   <a href="{{ url_for('admin_videos') }}">Videos</a>
+  <a href="{{ url_for('admin_newsletter') }}">Newsletter</a>
 </nav>
 {% if settings_problem %}
 <p class="flash bad">Your settings file has a mistake: {{ settings_problem }}. Sign-up, tips and the bot check will not work until it is fixed.</p>
