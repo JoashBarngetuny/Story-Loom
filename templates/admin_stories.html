@@ -15,6 +15,12 @@
 
     {% for m in get_flashed_messages() %}<p class="flash">{{ m }}</p>{% endfor %}
 
+    {% if backup %}
+      <p class="hint">Last backup: {{ backup.when }} ({{ backup.mb }} MB){% if backup.stale %} · <b>older than two days, please check the scheduled task</b>{% endif %}</p>
+    {% else %}
+      <p class="flash bad">No backup found yet. Set up the daily backup task so her stories are safe.</p>
+    {% endif %}
+
     {% for s in stories %}
       <div class="vrow">
         <div>

@@ -4,8 +4,11 @@
   <section class="reading">
     <h1 class="story-title">{{ heading }}</h1>
     <p>{{ text }}</p>
-    {% if token %}
-      <form method="post"><button class="btn" type="submit">Confirm my subscription</button></form>
+    {% if token or unsub %}
+      <form method="post">
+        {% if unsub %}<input type="hidden" name="e" value="{{ unsub[0] }}"><input type="hidden" name="t" value="{{ unsub[1] }}">{% endif %}
+        <button class="btn" type="submit">{{ button or 'Confirm my subscription' }}</button>
+      </form>
     {% else %}
       <p><a class="btn" href="{{ url_for('home') }}">Back to the stories</a></p>
     {% endif %}

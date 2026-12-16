@@ -1,4 +1,5 @@
 import csv
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 import textwrap
 import zipfile
@@ -745,13 +746,57 @@ def admin_delete(slug):
     return redirect(url_for("admin_videos"))
 
 
+BACKUP_DIR = BASE.parent / "backups"
+
+
+def last_backup():
+    files = sorted(BACKUP_DIR.glob("full-*.zip"), key=lambda p: p.stat().st_mtime) if BACKUP_DIR.exists() else []
+    if not files:
+        return None
+    st = files[-1].stat()
+    return {"when": datetime.fromtimestamp(st.st_mtime).strftime("%d %B %Y, %H:%M"),
+            "mb": round(st.st_size / 1e6, 1), "stale": (time.time() - st.st_mtime) > 2 * 86400}
+
+
+def unsub_token(email):
+    key = app.config["SECRET_KEY"].encode()
+    return hmac.new(key, b"unsubscribe:" + email.lower().encode(), "sha256").hexdigest()[:32]
+
+
+def unsub_url(email):
+    """Full unsubscribe link for one subscriber. Use it in every email sent to the list."""
+    root = (settings().get("site_url") or "").rstrip("/")
+    return root + "/unsubscribe?" + urlencode({"e": email, "t": unsub_token(email)})
+
+
+@app.route("/unsubscribe", methods=["GET", "POST"])
+def unsubscribe():
+    email = (request.values.get("e") or "").strip().lower()
+    token = request.values.get("t") or ""
+    if not EMAIL.match(email) or not same(token, unsub_token(email)):
+        return render_template("message.html", heading="Link not valid",
+                               text="This unsubscribe link isn’t valid. Please email us and we’ll remove you by hand."), 400
+    if request.method == "GET":  # a button, so email scanners can't unsubscribe anyone by accident
+        return render_template("message.html", heading="Unsubscribe",
+                               text=f"Press the button to stop emails to {email}.",
+                               unsub=(email, token), button="Unsubscribe")
+    rows = read_rows(SUBS_FILE)
+    keep = [r for r in rows if r[1] != email]
+    if len(keep) != len(rows):
+        write_rows(SUBS_FILE, keep)
+        with (DATA_DIR / "unsubscribed.log").open("a", encoding="utf-8") as f:
+            f.write(datetime.now().isoformat(timespec="seconds") + "\n")  # date only, never the address
+    return render_template("message.html", heading="You’re unsubscribed",
+                           text="You won’t receive any more emails from us. We’re sorry to see you go, and you’re always welcome back.")
+
+
 @app.route("/admin")
 def admin():
     if not is_admin():
         return redirect(url_for("admin_login"))
     stories = sorted(all_stories(), key=lambda s: s["published"], reverse=True)
     mine = {p.stem for p in (DATA_DIR / "stories").glob("*.txt")}
-    return render_template("admin_stories.html", stories=stories, editable=mine)
+    return render_template("admin_stories.html", stories=stories, editable=mine, backup=last_backup())
 
 
 CATEGORIES = ["Fiction", "Novel", "Poetry", "Essay", "Spoken word"]
