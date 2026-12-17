@@ -1,7 +1,7 @@
 A Gift
 2026-12-13
 
-Chapter one
+## Chapter one:
 
 The bench outside the 24-hour laundromat had a missing slat and a persistent wobble, which made it the worst seat on Elm Street—and, by extension, the only one reliably open at eleven o’clock on a Tuesday night.
 
@@ -15,7 +15,7 @@ Arthur was seventy-four, wore corduroy trousers regardless of the weather, and p
 
 "Wouldn't dream of crossing it," Nadia replied, offering a tired half-smile. That was how it began—not with a grand revelation, just two people occupying adjacent halves of a broken bench because neither had anywhere urgent to be.
 
-Chapter two
+Chapter two:
 
 At first, Nadia didn't want a friend. She wanted peace, clean clothes, and enough focus to finish the book sitting half-drawn on her desk.
 
@@ -57,7 +57,7 @@ They were not an easy match. Arthur had a habit of offering unsolicited advice o
 
 Nadia, who had spent the entire afternoon sick with anxiety over that exact email, stared at him—and then burst out laughing. It wasn't the polite, guarded laughter she used on phone calls with her editor. It was loud, ungraceful, and real, echoing off the brick wall behind them until a passerby glanced over in surprise.
 
-Chapter three
+## Chapter three:
 
 By late November, the cold set into Elm Street properly. Frost gathered along the edges of the laundromat window, and the streetlights cast long amber pools across the wet pavement. One Tuesday, Arthur arrived ten minutes late.
 
@@ -73,7 +73,7 @@ Nadia looked at his hands. His knuckles were swollen, red from the chill, and he
 
 "Sit down, Arthur. The dryer's already warm inside."
 
-For a second, she thought he would push back—he hated feeling helpless more than anything—but he only gave a small, grudging nod and leaned his head back against the brick wall.
+For a second, she thought he would push back —he hated feeling helpless more than anything—but he only gave a small, grudging nod and leaned his head back against the brick wall.
 
 Inside the laundromat, under the hum of fluorescent lights, Nadia sorted his three flannel shirts and poured detergent into the machine. It struck her, standing there with a capful of blue soap in her hand, how strange it was to care so much about a man who still couldn't
 
@@ -83,7 +83,7 @@ pronounce her last name properly and thought digital art was a passing fad. When
 
 "Best cardboard on Elm Street," Arthur agreed.
 
-Chapter four
+## Chapter four:
 
 December arrived with biting winds and holiday lights strung crookedly across the bakery window down the block. Every shop played cheerful music, and the city seemed full of people rushing toward airports, train stations, and crowded dinner tables. Nadia dreaded it.
 
@@ -111,7 +111,7 @@ Arthur looked down at his boots. The faint whistle from his hearing aid sounded 
 
 Nadia didn't wait for her dryer to buzz. She went inside, pulled her half-damp clothes out of the drum, stuffed them into her bag, and walked home without looking back.
 
-Chapter five
+## Chapter five:
 
 She didn't go to the laundromat the next Tuesday.
 
@@ -129,7 +129,7 @@ She thought of Arthur sitting alone on the right side of the broken bench on Elm
 
 She hadn't been angry because Arthur didn't understand her. She had been angry because he did.
 
-Chapter six
+## Chapter six:
 
 The following Tuesday, snow was falling—light, dry flakes that swirled beneath the streetlamps and melted against the warm brick of the laundromat wall. Nadia walked down Elm Street carrying a small canvas bag with two sweaters inside. Her chest felt tight with a nervous, unfamiliar flutter. She had rehearsed three different apologies on the walk over, and every single one sounded stiff and foolish in her head. When she turned the corner, the bench was empty.
 
@@ -165,11 +165,9 @@ She took the bag, opened it, and broke the flaky pastry in half. She handed the 
 
 Arthur took a bite, crumbs catching in his silver stubble, and tilted his head slightly toward the glowing windows of the laundromat. His hearing aid gave its familiar, faint whistle. "Well," he murmured, "maybe just a little."
 
-Chapter seven
+## Chapter seven:
 
-Remains
-
-Sitting there on the lopsided bench while snow settled on their shoulders, something finally clicked into place inside Nadia.
+Remains Sitting there on the lopsided bench while snow settled on their shoulders, something finally clicked into place inside Nadia.
 
 For years, she had believed that true friendship meant finding someone who fit seamlessly into her life—someone who always agreed, never challenged her, never misunderstood her, and made everything feel light and effortless.
 
