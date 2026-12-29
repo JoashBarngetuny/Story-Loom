@@ -1,0 +1,158 @@
+{# "Voices across Africa": a horizontal slide deck with scroll-driven mask wipes. Edit the slide texts below. #}
+{% set slides = [
+  {"c": 1, "lang": "sw", "kicker": "Welcome", "word": "Sauti za Afrika", "gloss": "Kiswahili · voices of Africa",
+   "title": "A continent of voices",
+   "text": "Africa speaks in more than a thousand languages, and every one of them carries stories. This is a place to hear them, and to be heard."},
+  {"c": 2, "lang": "sw", "kicker": "Modern African fiction", "word": "Hadithi", "gloss": "Kiswahili · a story, a tale",
+   "title": "Stories from Africa’s here and now",
+   "text": "Cities and villages, love and ambition, family and migration, laughter and the future, told by writers who are living them."},
+  {"c": 3, "lang": "zu", "kicker": "Poetry", "word": "Inkondlo", "gloss": "isiZulu · a poem",
+   "title": "Verse with memory and music",
+   "text": "Poems that hold a place, a grandmother’s voice, a protest or a prayer. Short enough to read in a minute, deep enough to stay a lifetime."},
+  {"c": 4, "lang": "yo", "kicker": "Spoken word", "word": "Ọ̀rọ̀", "gloss": "Yorùbá · word, speech",
+   "title": "Words made for the voice",
+   "text": "Recitations, performances and conversations, shared as video beside the text, so you can read a poem and hear it too."},
+  {"c": 5, "lang": "sw", "kicker": "Cultural essays", "word": "Insha", "gloss": "Kiswahili · an essay",
+   "title": "Thinking out loud about who we are",
+   "text": "Thoughtful writing on identity, tradition, food, faith, music and the way our cultures keep changing."},
+  {"c": 6, "lang": "ha", "kicker": "Local-language works", "word": "Harshe", "gloss": "Hausa · language, tongue",
+   "title": "Stories in the language of home",
+   "text": "Kiswahili, Yorùbá, isiZulu, Hausa, Gĩkũyũ and many more. Work in local languages is welcome here, and readers can find it by language."},
+  {"c": 7, "lang": "zu", "kicker": "English-language works", "word": "Indaba", "gloss": "isiZulu · a gathering to talk things through",
+   "title": "English with an African accent",
+   "text": "Africa’s English is warm, playful and entirely its own. Writing in English is welcome here too, from every corner of the continent."},
+  {"c": 8, "lang": "sw", "kicker": "Join in", "word": "Karibu", "gloss": "Kiswahili · welcome", "cta": true,
+   "title": "Your voice belongs here",
+   "text": "Tell us what you write, and we’ll be in touch as the doors open."}
+] %}
+{% set cloud = [("Kiswahili", 6, 8, 2.1), ("Yorùbá", 52, 14, 1.5), ("isiZulu", 18, 34, 1.7), ("Hausa", 60, 38, 2.0),
+                ("Gĩkũyũ", 8, 58, 1.4), ("አማርኛ", 46, 62, 1.8), ("Igbo", 70, 76, 1.2), ("Soomaali", 28, 80, 1.3),
+                ("Dholuo", 66, 20, 1.1), ("Lingála", 34, 52, 1.1), ("chiShona", 72, 54, 1.1), ("Wolof", 12, 20, 1.2)] %}
+
+<section class="africa" id="africa" aria-roledescription="carousel" aria-label="Voices across Africa">
+  <header class="africa-head">
+    <p class="eyebrow2">Beyond one voice</p>
+    <h2>Voices across Africa</h2>
+    <p>Fiction, poetry, spoken word, essays and work in local languages. <span class="hint">Swipe, drag or use the arrows →</span></p>
+  </header>
+
+  <div class="deck">
+    <div class="track" tabindex="0" aria-label="Slides. Use the left and right arrow keys, or the buttons below.">
+      {% for s in slides %}
+        <article class="slide c{{ s.c }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ slides | length }}">
+          <div class="art" aria-hidden="true">
+            <div class="fx"></div>
+            {% if s.c == 6 %}
+              <div class="cloud">{% for w, x, y, size in cloud %}<span style="left:{{ x }}%;top:{{ y }}%;font-size:{{ size }}rem">{{ w }}</span>{% endfor %}</div>
+            {% endif %}
+            <span class="gloss">{{ s.gloss }}</span>
+            <span class="word" lang="{{ s.lang }}">{{ s.word }}</span>
+          </div>
+          <div class="copy">
+            <p class="kicker2">{{ s.kicker }}</p>
+            <h3 class="mask"><span>{{ s.title }}</span></h3>
+            <p>{{ s.text }}</p>
+            {% if s.cta %}
+              <p class="cta"><a class="btn" href="{{ url_for('write_with_us') }}">Write with us →</a>
+              <a class="btn line" href="{{ url_for('stories') }}">Browse the stories</a></p>
+            {% endif %}
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="progress" aria-hidden="true"><i></i></div>
+    <div class="deck-ui">
+      <div class="nav">
+        <button class="arrow prev" type="button" aria-label="Previous slide">←</button>
+        <button class="arrow next" type="button" aria-label="Next slide">→</button>
+      </div>
+      <div class="dots">
+        {% for s in slides %}<button class="dot" type="button" aria-label="Go to slide {{ loop.index }}: {{ s.kicker }}"></button>{% endfor %}
+      </div>
+      <span class="count" aria-live="polite">01 / {{ '%02d' % (slides | length) }}</span>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var root = document.getElementById("africa");
+  if (!root) return;
+  var track = root.querySelector(".track");
+  var slides = [].slice.call(root.querySelectorAll(".slide"));
+  var dots = [].slice.call(root.querySelectorAll(".dot"));
+  var prev = root.querySelector(".prev"), next = root.querySelector(".next");
+  var fill = root.querySelector(".progress i"), count = root.querySelector(".count");
+  var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var current = 0, queued = false, drag = null;
+
+  function width() { return track.clientWidth || 1; }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function update() {
+    queued = false;
+    var w = width(), x = track.scrollLeft, max = track.scrollWidth - w;
+    var overall = max > 0 ? Math.min(1, Math.max(0, x / max)) : 0;
+    root.style.setProperty("--x", overall.toFixed(4));
+    fill.style.transform = "scaleX(" + overall.toFixed(4) + ")";
+    slides.forEach(function (s, i) {
+      var p = reduce ? 0 : Math.max(-1, Math.min(1, (i * w - x) / w));
+      s.style.setProperty("--p", p.toFixed(4));
+      s.style.setProperty("--wl", (Math.max(-p, 0) * 100).toFixed(2) + "%");
+      s.style.setProperty("--wr", (Math.max(p, 0) * 100).toFixed(2) + "%");
+      s.style.setProperty("--a", (1 - Math.abs(p)).toFixed(4));
+    });
+    var idx = Math.max(0, Math.min(slides.length - 1, Math.round(x / w)));
+    if (idx !== current || !dots[idx].hasAttribute("aria-current")) { current = idx; mark(); }
+  }
+
+  function mark() {
+    dots.forEach(function (d, i) { if (i === current) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    count.textContent = pad(current + 1) + " / " + pad(slides.length);
+    prev.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+  }
+
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    track.scrollTo({ left: i * width(), behavior: reduce ? "auto" : "smooth" });
+  }
+
+  track.addEventListener("scroll", function () { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener("resize", function () { track.scrollLeft = current * width(); update(); });
+  prev.addEventListener("click", function () { go(current - 1); });
+  next.addEventListener("click", function () { go(current + 1); });
+  dots.forEach(function (d, i) { d.addEventListener("click", function () { go(i); }); });
+  track.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(current + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(current - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === "End") { e.preventDefault(); go(slides.length - 1); }
+  });
+
+  // Drag with a mouse (touch and trackpads already scroll sideways by themselves)
+  track.addEventListener("pointerdown", function (e) {
+    if (e.pointerType !== "mouse" || e.button !== 0 || (e.target.closest && e.target.closest("a, button"))) return;
+    drag = { x: e.clientX, left: track.scrollLeft };
+    track.classList.add("dragging");
+  });
+  window.addEventListener("pointermove", function (e) { if (drag) track.scrollLeft = drag.left - (e.clientX - drag.x); });
+  window.addEventListener("pointerup", function () {
+    if (!drag) return;
+    drag = null;
+    track.classList.remove("dragging");
+    go(Math.round(track.scrollLeft / width()));
+  });
+
+  // The heading eases in when the section first scrolls into view
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) { root.classList.add("seen"); io.disconnect(); }
+    }, { threshold: 0.15 });
+    io.observe(root);
+  } else { root.classList.add("seen"); }
+
+  update();
+})();
+</script>
