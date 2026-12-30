@@ -30,30 +30,30 @@
                 ("Dholuo", 66, 20, 1.1), ("Lingála", 34, 52, 1.1), ("chiShona", 72, 54, 1.1), ("Wolof", 12, 20, 1.2)] %}
 
 <section class="africa" id="africa" aria-roledescription="carousel" aria-label="Voices across Africa">
-  <header class="africa-head">
-    <p class="eyebrow2">Beyond one voice</p>
+  <header class="af-head">
+    <p class="af-eyebrow">Beyond one voice</p>
     <h2>Voices across Africa</h2>
-    <p>Fiction, poetry, spoken word, essays and work in local languages. <span class="hint">Swipe, drag or use the arrows →</span></p>
+    <p>Fiction, poetry, spoken word, essays and work in local languages. <span class="af-hint">Swipe, drag or use the arrows →</span></p>
   </header>
 
-  <div class="deck">
-    <div class="track" tabindex="0" aria-label="Slides. Use the left and right arrow keys, or the buttons below.">
+  <div class="af-deck">
+    <div class="af-track" tabindex="0" aria-label="Slides. Use the left and right arrow keys, or the buttons below.">
       {% for s in slides %}
-        <article class="slide c{{ s.c }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ slides | length }}">
-          <div class="art" aria-hidden="true">
-            <div class="fx"></div>
+        <article class="af-slide af-c{{ s.c }}" role="group" aria-roledescription="slide" aria-label="{{ loop.index }} of {{ slides | length }}">
+          <div class="af-art" aria-hidden="true">
+            <div class="af-fx"></div>
             {% if s.c == 6 %}
-              <div class="cloud">{% for w, x, y, size in cloud %}<span style="left:{{ x }}%;top:{{ y }}%;font-size:{{ size }}rem">{{ w }}</span>{% endfor %}</div>
+              <div class="af-cloud">{% for w, x, y, size in cloud %}<span style="left:{{ x }}%;top:{{ y }}%;font-size:{{ size }}rem">{{ w }}</span>{% endfor %}</div>
             {% endif %}
-            <span class="gloss">{{ s.gloss }}</span>
-            <span class="word" lang="{{ s.lang }}">{{ s.word }}</span>
+            <span class="af-gloss">{{ s.gloss }}</span>
+            <span class="af-word" lang="{{ s.lang }}">{{ s.word }}</span>
           </div>
-          <div class="copy">
-            <p class="kicker2">{{ s.kicker }}</p>
-            <h3 class="mask"><span>{{ s.title }}</span></h3>
+          <div class="af-copy">
+            <p class="af-kicker">{{ s.kicker }}</p>
+            <h3 class="af-mask"><span>{{ s.title }}</span></h3>
             <p>{{ s.text }}</p>
             {% if s.cta %}
-              <p class="cta"><a class="btn" href="{{ url_for('write_with_us') }}">Write with us →</a>
+              <p class="af-cta"><a class="btn" href="{{ url_for('write_with_us') }}">Write with us →</a>
               <a class="btn line" href="{{ url_for('stories') }}">Browse the stories</a></p>
             {% endif %}
           </div>
@@ -61,16 +61,16 @@
       {% endfor %}
     </div>
 
-    <div class="progress" aria-hidden="true"><i></i></div>
-    <div class="deck-ui">
-      <div class="nav">
-        <button class="arrow prev" type="button" aria-label="Previous slide">←</button>
-        <button class="arrow next" type="button" aria-label="Next slide">→</button>
+    <div class="af-progress" aria-hidden="true"><i></i></div>
+    <div class="af-ui">
+      <div class="af-nav">
+        <button class="af-arrow af-prev" type="button" aria-label="Previous slide">←</button>
+        <button class="af-arrow af-next" type="button" aria-label="Next slide">→</button>
       </div>
-      <div class="dots">
-        {% for s in slides %}<button class="dot" type="button" aria-label="Go to slide {{ loop.index }}: {{ s.kicker }}"></button>{% endfor %}
+      <div class="af-dots">
+        {% for s in slides %}<button class="af-dot" type="button" aria-label="Go to slide {{ loop.index }}: {{ s.kicker }}"></button>{% endfor %}
       </div>
-      <span class="count" aria-live="polite">01 / {{ '%02d' % (slides | length) }}</span>
+      <span class="af-count" aria-live="polite">01 / {{ '%02d' % (slides | length) }}</span>
     </div>
   </div>
 </section>
@@ -79,11 +79,11 @@
 (function () {
   var root = document.getElementById("africa");
   if (!root) return;
-  var track = root.querySelector(".track");
-  var slides = [].slice.call(root.querySelectorAll(".slide"));
-  var dots = [].slice.call(root.querySelectorAll(".dot"));
-  var prev = root.querySelector(".prev"), next = root.querySelector(".next");
-  var fill = root.querySelector(".progress i"), count = root.querySelector(".count");
+  var track = root.querySelector(".af-track");
+  var slides = [].slice.call(root.querySelectorAll(".af-slide"));
+  var dots = [].slice.call(root.querySelectorAll(".af-dot"));
+  var prev = root.querySelector(".af-prev"), next = root.querySelector(".af-next");
+  var fill = root.querySelector(".af-progress i"), count = root.querySelector(".af-count");
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var current = 0, queued = false, drag = null;
 
