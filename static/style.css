@@ -343,3 +343,39 @@ figure.cover { margin: 0 0 2.5rem; }
   .af-hint { animation: none; }
   .af-head { opacity: 1; transform: none; transition: none; }
 }
+
+/* Homepage hero: flowing gradient, drifting line drawings, mask-wipe headline */
+.hero { overflow: hidden; isolation: isolate; --hy: 0px; --hf: 1;
+  --g1: rgba(122, 18, 53, .20); --g2: rgba(107, 42, 154, .18); --g3: rgba(224, 128, 159, .24); --hx-ink: rgba(122, 18, 53, .15); }
+[data-theme="night"] .hero { --g1: rgba(176, 36, 88, .50); --g2: rgba(110, 50, 176, .46); --g3: rgba(224, 128, 159, .22); --hx-ink: rgba(255, 214, 232, .12); }
+.hero::before { display: none; }
+.hx-bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; animation: hxwipe 1.5s cubic-bezier(.65, 0, .35, 1) both; }
+.hx-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, transparent 62%, var(--bg)); }
+@keyframes hxwipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.hx-glow { position: absolute; inset: 0; }
+.hx-glow i { position: absolute; width: 62vmax; height: 62vmax; border-radius: 50%; will-change: transform; }
+.hx-glow i:nth-child(1) { left: -18vmax; top: -30vmax; background: radial-gradient(circle, var(--g1), transparent 66%); animation: hxa 34s ease-in-out infinite alternate; }
+.hx-glow i:nth-child(2) { right: -24vmax; top: -22vmax; background: radial-gradient(circle, var(--g2), transparent 66%); animation: hxb 42s ease-in-out infinite alternate; }
+.hx-glow i:nth-child(3) { left: 18%; bottom: -42vmax; background: radial-gradient(circle, var(--g3), transparent 66%); animation: hxc 38s ease-in-out infinite alternate; }
+@keyframes hxa { to { transform: translate3d(22vmax, 12vmax, 0) scale(1.18); } }
+@keyframes hxb { to { transform: translate3d(-20vmax, 16vmax, 0) scale(1.12); } }
+@keyframes hxc { to { transform: translate3d(-16vmax, -10vmax, 0) scale(1.2); } }
+.hx-doodles { position: absolute; inset: -40px 0 0; color: var(--hx-ink); transform: translate3d(0, var(--hy), 0);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, .35) 0%, #000 72%); mask-image: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, .35) 0%, #000 72%); }
+.hx-svg { display: block; width: calc(100% + 420px); height: 100%; animation: hxdrift 120s linear infinite; }
+@keyframes hxdrift { to { transform: translate3d(-420px, 0, 0); } }
+.hx-content { position: relative; z-index: 1; transform: translate3d(0, calc(var(--hy) * -.35), 0); opacity: calc(.3 + .7 * var(--hf)); }
+.hx-line { display: inline-block; overflow: hidden; vertical-align: top; padding: 0 .12em .14em; margin: 0 -.06em; }
+.hx-line > span { display: block; animation: hxrise 1s cubic-bezier(.2, .7, .2, 1) both; }
+.hx-line:nth-child(2) > span { animation-delay: .18s; }
+.hx-line:nth-child(3) > span { animation-delay: .36s; }
+@keyframes hxrise { from { transform: translateY(112%); } to { transform: none; } }
+.hx-in { animation: hxfade .9s ease both; animation-delay: .7s; }
+.btns.hx-in { animation-delay: .9s; }
+@keyframes hxfade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .hx-svg { width: calc(100% + 420px); } .hx-doodles { inset: -20px 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hx-bg, .hx-glow i, .hx-svg, .hx-line > span, .hx-in { animation: none !important; }
+  .hx-content { transform: none; opacity: 1; }
+  .hx-doodles { transform: none; }
+}

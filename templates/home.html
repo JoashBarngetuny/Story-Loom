@@ -2,11 +2,18 @@
 {% block bodyclass %}home{% endblock %}
 {% block content %}
   <section class="hero">
-    <h1>Real Life. Real Stories. <em>Real Talk.</em></h1>
-    <p class="lede">Honest stories about life, growth, culture and community, shared with warmth and authenticity.</p>
-    <div class="btns">
-      <a class="btn" href="#stories">Read the Stories →</a>
-      <a class="btn line" href="#about">About Simantoi</a>
+    {% include "_hero_art.html" %}
+    <div class="hx-content">
+      <h1>
+        <span class="hx-line"><span>Real Life.</span></span>
+        <span class="hx-line"><span>Real Stories.</span></span>
+        <span class="hx-line"><span><em>Real Talk.</em></span></span>
+      </h1>
+      <p class="lede hx-in">Honest stories about life, growth, culture and community, shared with warmth and authenticity.</p>
+      <div class="btns hx-in">
+        <a class="btn" href="#stories">Read the Stories →</a>
+        <a class="btn line" href="#about">About Simantoi</a>
+      </div>
     </div>
   </section>
 
