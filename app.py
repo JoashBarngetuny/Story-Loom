@@ -374,6 +374,13 @@ def write_rows(path, rows):
         csv.writer(f).writerows(rows)
 
 
+def client_ip():
+    """The visitor's real address. Behind the hosting proxy, request.remote_addr is the proxy itself,
+    so use the last entry of X-Forwarded-For (the one the proxy added; earlier entries can be faked)."""
+    parts = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+    return parts[-1] if parts else (request.remote_addr or "?")
+
+
 def too_many(ip):
     now = time.time()
     hits = [t for t in ATTEMPTS.get(ip, []) if now - t < 3600] + [now]
@@ -433,7 +440,7 @@ def subscribe():
         return back("off")
     if request.form.get("website"):  # hidden trap field: real people leave it empty
         return back("check")
-    ip = request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+    ip = client_ip()
     if too_many(ip):
         return back("wait")
     if not human_ok(request.form.get("cf-turnstile-response", ""), ip):
@@ -574,7 +581,7 @@ def write_with_us():
                 "sample": request.form.get("sample", "").strip()[:300],
                 "message": request.form.get("message", "").strip()[:1500],
                 "genres": [g for g in request.form.getlist("genres") if g in GENRES]}
-        ip = request.headers.get("CF-Connecting-IP") or request.remote_addr or "?"
+        ip = client_ip()
         if not ready:
             error = "This form isn’t available right now. Please email us instead."
         elif request.form.get("website"):  # hidden trap field
